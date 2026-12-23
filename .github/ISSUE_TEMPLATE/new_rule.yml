@@ -1,0 +1,97 @@
+name: New Rule / Pricing Update
+description: Propose a new CB### cost or speed rule, refine an existing rule, or report a GitHub Actions runner pricing update
+title: "[Rule]: "
+labels: ["enhancement", "rule-proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `ci-burn` rules are modular (~30–80 lines each in `src/rules/`). See `CONTRIBUTING.md` if you would like to implement your proposal in a PR!
+        Before proposing a new rule, check that it is not already covered by `CB001`–`CB015`.
+
+  - type: dropdown
+    id: proposal_type
+    attributes:
+      label: Proposal Type
+      options:
+        - New static analysis rule (CB016+)
+        - GitHub Actions runner pricing / SKU update
+        - Enhancement to an existing rule (CB001–CB015)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Primary Category
+      options:
+        - billing (cost / 60s round-up tax / runner SKU)
+        - speed (wall-clock CI duration / caching)
+        - storage (artifact / cache retention bloat)
+        - reliability (missing timeouts / runaway matrix)
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem & Cost/Speed Impact
+      description: Describe the wasteful pattern (or runner pricing change) and how much billable time, storage, or wall-clock latency it wastes. For pricing updates, link official GitHub Actions billing docs.
+      placeholder: "Jobs running oven-sh/setup-bun without caching re-download dependencies every run, adding 15–45s..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: bad_yaml
+    attributes:
+      label: Example "Bad" Workflow YAML (should trigger)
+      description: Provide a realistic workflow snippet that should emit a diagnostic (skip if this is a runner pricing update).
+      render: yaml
+      placeholder: |
+        jobs:
+          test:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v4
+              - uses: oven-sh/setup-bun@v2
+              - run: bun install && bun test
+    validations:
+      required: false
+
+  - type: textarea
+    id: good_yaml
+    attributes:
+      label: Recommended "Good" Workflow YAML (should NOT trigger)
+      description: Show the idiomatic fix snippet that ci-burn should suggest.
+      render: yaml
+      placeholder: |
+        jobs:
+          test:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v4
+              - uses: oven-sh/setup-bun@v2
+              - uses: actions/cache@v4
+                with:
+                  path: ~/.bun/install/cache
+                  key: bun-${{ runner.os }}-${{ hashFiles('**/bun.lock', '**/bun.lockb') }}
+              - run: bun install --frozen-lockfile && bun test
+    validations:
+      required: false
+
+  - type: textarea
+    id: edge_cases
+    attributes:
+      label: False-Positive Guards & Edge Cases
+      description: When should this rule stay silent? (e.g., reusable workflows, self-hosted runners, alternate cache actions)
+      placeholder: "- Ignore jobs using self-hosted runners if cache is local\n- Ignore if actions/cache is already present in the job"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: pr_interest
+    attributes:
+      label: Contribution Interest
+      options:
+        - label: I would be interested in opening a PR for this rule/update once approved.
+          required: false

@@ -1,0 +1,61 @@
+{
+  "name": "ci-burn",
+  "version": "1.0.0",
+  "description": "GitHub Actions cost, 60-second round-up tax, and CI workflow waste profiler",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "ci-burn": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "github-actions",
+    "ci-cd",
+    "finops",
+    "cost-optimization",
+    "linter",
+    "devops",
+    "cli",
+    "sarif",
+    "workflow",
+    "ci-burn"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haiderfaraj162-lgtm/ci-burn.git"
+  },
+  "bugs": {
+    "url": "https://github.com/haiderfaraj162-lgtm/ci-burn/issues"
+  },
+  "homepage": "https://github.com/haiderfaraj162-lgtm/ci-burn#readme",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.2"
+  }
+}

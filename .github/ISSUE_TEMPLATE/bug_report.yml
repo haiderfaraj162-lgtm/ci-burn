@@ -1,0 +1,89 @@
+name: Bug Report / False Positive
+description: Report a crash, incorrect calculation, or false-positive rule diagnostic in ci-burn
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue!
+        **Security vulnerability?** Please do **not** open a public issue — report it privately via **Security -> Report a vulnerability** (see `SECURITY.md`).
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Execution Mode
+      description: Which part of ci-burn exhibited the bug?
+      options:
+        - Static analysis (default CLI)
+        - Live profiler (--live)
+        - GitHub Action (action.yml)
+        - Programmatic API (import from 'ci-burn')
+        - Reporter output (terminal / json / sarif / markdown)
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `ci-burn --version` and `node -v`
+      placeholder: "ci-burn v1.0.0, Node v22.12.0"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: OS / CI Environment
+      placeholder: "macOS 15 / Ubuntu 24.04 / Windows 11 / GitHub Actions ubuntu-latest"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened vs. Expected behavior
+      description: Include the affected rule ID (e.g., CB005) if this is a false positive or false negative.
+      placeholder: "CB005 flagged our setup-node step even though caching is configured via actions/cache..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: workflow_yaml
+    attributes:
+      label: Minimal Workflow YAML (sanitized)
+      description: Paste the smallest workflow snippet that reproduces the issue. Remove any internal hostnames, private repo names, or secrets.
+      render: yaml
+      placeholder: |
+        name: CI
+        on: [push, pull_request]
+        jobs:
+          test:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v4
+    validations:
+      required: false
+
+  - type: textarea
+    id: command_output
+    attributes:
+      label: Command & Output
+      description: Exact command executed and relevant terminal/error output (strip any tokens).
+      render: shell
+      placeholder: |
+        $ npx ci-burn .github/workflows/ci.yml
+        ...
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing open and closed issues to avoid duplicates.
+          required: true
+        - label: I removed all tokens, secrets, and private identifiers from the snippets above.
+          required: true

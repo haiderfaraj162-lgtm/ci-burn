@@ -1,0 +1,399 @@
+name: 'ci-burn'
+description: 'Audit GitHub Actions workflows for cost waste, 60-second round-up tax, and CI latency issues'
+author: 'ci-burn Contributors'
+branding:
+  icon: 'flame'
+  color: 'orange'
+
+inputs:
+  path:
+    description: 'Path to repository root, .github/workflows directory, or a single workflow YAML file'
+    required: false
+    default: '.'
+  fail-on:
+    description: 'Minimum severity to fail the Action (error, warning, info, or none)'
+    required: false
+    default: 'error'
+  disable:
+    description: 'Comma-separated list of rule IDs to disable (e.g. CB004,CB014)'
+    required: false
+    default: ''
+  config:
+    description: 'Optional path to a .ciburnrc.json or ci-burn.config.json configuration file'
+    required: false
+    default: ''
+  sarif-file:
+    description: 'Optional output file path for SARIF 2.1.0 results (e.g. ci-burn.sarif)'
+    required: false
+    default: ''
+  comment-pr:
+    description: 'Post or update a sticky PR comment (<!-- ci-burn-report -->) on pull_request events'
+    required: false
+    default: 'true'
+  live:
+    description: 'Also run the read-only live 60-second round-up tax profiler against the GitHub Actions API'
+    required: false
+    default: 'false'
+  days:
+    description: 'Lookback window in days when live profiling is enabled'
+    required: false
+    default: '30'
+  github-token:
+    description: 'GitHub token for sticky PR comments (pull-requests:write) and --live mode (actions:read)'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  health-score:
+    description: 'Composite CI efficiency health score (0-100)'
+    value: ${{ steps.run-ci-burn.outputs.health-score }}
+  diagnostics-count:
+    description: 'Total number of static diagnostics found'
+    value: ${{ steps.run-ci-burn.outputs.diagnostics-count }}
+  sarif-file:
+    description: 'Path to the generated SARIF 2.1.0 file (empty if sarif-file input was not set)'
+    value: ${{ steps.run-ci-burn.outputs.sarif-file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Run ci-burn
+      id: run-ci-burn
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_DISABLE: ${{ inputs.disable }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_COMMENT_PR: ${{ inputs.comment-pr }}
+        INPUT_LIVE: ${{ inputs.live }}
+        INPUT_DAYS: ${{ inputs.days }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        RUNNER_TEMP_DIR: ${{ runner.temp }}
+      run: |
+        node --input-type=module <<'EOF'
+        import { spawnSync } from 'node:child_process';
+        import fs from 'node:fs';
+        import os from 'node:os';
+        import path from 'node:path';
+        import { pathToFileURL } from 'node:url';
+
+        function appendOutput(name, value) {
+          const outFile = process.env.GITHUB_OUTPUT;
+          if (!outFile) return;
+          const safe = String(value).replace(/[\r\n]/g, '');
+          fs.appendFileSync(outFile, `${name}=${safe}\n`, 'utf8');
+        }
+
+        function emitDefaultFailureOutputs(code = 2) {
+          appendOutput('health-score', '');
+          appendOutput('diagnostics-count', '');
+          appendOutput('sarif-file', '');
+          appendOutput('markdown-file', '');
+          appendOutput('exit-code', code);
+        }
+
+        function resolveNpmInvocation(args) {
+          const nodeDir = path.dirname(process.execPath);
+          const npmCandidates = [
+            path.join(nodeDir, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+            path.join(nodeDir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+          ];
+          for (const candidate of npmCandidates) {
+            if (fs.existsSync(candidate)) {
+              return spawnSync(process.execPath, [candidate, ...args], {
+                encoding: 'utf8',
+                env: process.env,
+                maxBuffer: 25 * 1024 * 1024,
+              });
+            }
+          }
+          const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+          return spawnSync(npmBin, args, {
+            encoding: 'utf8',
+            env: process.env,
+            shell: process.platform === 'win32',
+            maxBuffer: 25 * 1024 * 1024,
+          });
+        }
+
+        async function loadCiBurnModule(tempDir) {
+          const actionPath = (process.env.ACTION_PATH || '').trim();
+          const actionEntry = actionPath ? path.join(actionPath, 'dist', 'index.js') : '';
+          const actionYamlDep = actionPath ? path.join(actionPath, 'node_modules', 'yaml') : '';
+
+          // Only load directly from ACTION_PATH when both compiled dist/ and node_modules/yaml exist
+          // (e.g., dogfooding `uses: ./` inside the ci-burn repo after build). Never load consumer `./dist/`.
+          if (actionEntry && fs.existsSync(actionEntry) && fs.existsSync(actionYamlDep)) {
+            return await import(pathToFileURL(actionEntry).href);
+          }
+
+          const runtimeDir = path.join(tempDir, 'ci-burn-runtime');
+          const installedEntry = path.join(runtimeDir, 'node_modules', 'ci-burn', 'dist', 'index.js');
+          if (!fs.existsSync(installedEntry)) {
+            fs.mkdirSync(runtimeDir, { recursive: true });
+            const pkgPath = path.join(runtimeDir, 'package.json');
+            if (!fs.existsSync(pkgPath)) {
+              fs.writeFileSync(pkgPath, '{"private":true}\n', 'utf8');
+            }
+            const res = resolveNpmInvocation([
+              'install',
+              '--no-audit',
+              '--no-fund',
+              '--loglevel=error',
+              '--prefix',
+              runtimeDir,
+              'ci-burn@1',
+            ]);
+            if (res.error || res.status !== 0 || !fs.existsSync(installedEntry)) {
+              const detail = res.error?.message || res.stderr || res.stdout || `exit status ${res.status}`;
+              throw new Error(`Failed to install ci-burn@1 runtime: ${String(detail).trim()}`);
+            }
+          }
+
+          return await import(pathToFileURL(installedEntry).href);
+        }
+
+        const tempDir = (process.env.RUNNER_TEMP_DIR || '').trim() || os.tmpdir();
+
+        let ciBurn;
+        try {
+          ciBurn = await loadCiBurnModule(tempDir);
+        } catch (err) {
+          console.error(`::error::${err instanceof Error ? err.message : String(err)}`);
+          emitDefaultFailureOutputs(2);
+          process.exit(0);
+        }
+
+        const {
+          ALL_RULES,
+          ALL_RULE_IDS,
+          CI_BURN_VERSION,
+          analyzeTarget,
+          detectGitHubRepo,
+          formatMarkdownReport,
+          formatSarifReport,
+          formatTerminalReport,
+          loadConfig,
+          mergeConfig,
+          runLiveProfile,
+          shouldFail,
+        } = ciBurn;
+
+        // Validate and normalize Action inputs.
+        const validFailOn = new Set(['error', 'warning', 'info', 'none']);
+        const validRuleIds = new Set(ALL_RULE_IDS);
+
+        const targetPath = (process.env.INPUT_PATH || '.').trim() || '.';
+        const failOn = (process.env.INPUT_FAIL_ON || 'error').trim().toLowerCase();
+        if (!validFailOn.has(failOn)) {
+          console.error(`::error::Invalid fail-on input "${failOn}". Expected one of: error, warning, info, none.`);
+          emitDefaultFailureOutputs(2);
+          process.exit(0);
+        }
+
+        const disableRaw = (process.env.INPUT_DISABLE || '').trim();
+        const disabledRules = [];
+        if (disableRaw) {
+          for (const token of disableRaw.split(',').map((t) => t.trim()).filter(Boolean)) {
+            const upper = token.toUpperCase();
+            if (!validRuleIds.has(upper)) {
+              console.error(`::error::Unknown rule ID "${token}" in disable input. Valid IDs: ${ALL_RULE_IDS.join(', ')}`);
+              emitDefaultFailureOutputs(2);
+              process.exit(0);
+            }
+            if (!disabledRules.includes(upper)) {
+              disabledRules.push(upper);
+            }
+          }
+        }
+
+        const configPath = (process.env.INPUT_CONFIG || '').trim() || undefined;
+        const sarifFile = (process.env.INPUT_SARIF_FILE || '').trim();
+        const enableLive = (process.env.INPUT_LIVE || 'false').trim().toLowerCase() === 'true';
+
+        let days = 30;
+        if (enableLive) {
+          const daysRaw = (process.env.INPUT_DAYS || '30').trim();
+          if (!/^\d+$/.test(daysRaw) || Number.parseInt(daysRaw, 10) <= 0) {
+            console.error(`::error::Invalid days input "${daysRaw}". Expected a positive integer.`);
+            emitDefaultFailureOutputs(2);
+            process.exit(0);
+          }
+          days = Number.parseInt(daysRaw, 10);
+        }
+
+        let effectiveConfig;
+        let staticReport;
+        try {
+          const loaded = await loadConfig(targetPath, configPath);
+          effectiveConfig = mergeConfig(loaded, {
+            failOn,
+            ...(disabledRules.length > 0 ? { disabledRules } : {}),
+          });
+          staticReport = await analyzeTarget(targetPath, effectiveConfig);
+        } catch (err) {
+          console.error(`::error::ci-burn static analysis failed: ${err instanceof Error ? err.message : String(err)}`);
+          emitDefaultFailureOutputs(2);
+          process.exit(0);
+        }
+
+        // Run live profiler at most ONCE when enabled; on error, still emit static outputs and exit 2.
+        let liveReport;
+        let liveError = false;
+        if (enableLive) {
+          try {
+            const repo =
+              (process.env.GITHUB_REPOSITORY || '').trim() ||
+              (await detectGitHubRepo(process.cwd()));
+            if (!repo) {
+              throw new Error('Unable to detect GitHub repository for live profiling.');
+            }
+            liveReport = await runLiveProfile({
+              repo,
+              days,
+              token: (process.env.GITHUB_TOKEN || '').trim() || undefined,
+              ...(Object.keys(effectiveConfig.customRunnerRates).length > 0
+                ? { customRunnerRates: effectiveConfig.customRunnerRates }
+                : {}),
+            });
+          } catch (err) {
+            liveError = true;
+            console.error(`::error::ci-burn live profiling failed: ${err instanceof Error ? err.message : String(err)}`);
+          }
+        }
+
+        const reportInput = liveReport ? { static: staticReport, live: liveReport } : staticReport;
+
+        // 1. Render terminal report to Actions log.
+        const terminalText = formatTerminalReport(reportInput, {
+          color: false,
+          version: CI_BURN_VERSION,
+        });
+        process.stdout.write(terminalText.endsWith('\n') ? terminalText : `${terminalText}\n`);
+
+        // 2. Optionally write SARIF 2.1.0 report.
+        let sarifOutPath = '';
+        if (sarifFile) {
+          try {
+            const sarifJson = formatSarifReport(staticReport, {
+              rules: ALL_RULES,
+              version: CI_BURN_VERSION,
+              baseDir: process.cwd(),
+            });
+            const dir = path.dirname(sarifFile);
+            if (dir && dir !== '.') {
+              fs.mkdirSync(dir, { recursive: true });
+            }
+            fs.writeFileSync(sarifFile, sarifJson.endsWith('\n') ? sarifJson : `${sarifJson}\n`, 'utf8');
+            sarifOutPath = sarifFile;
+          } catch (err) {
+            console.warn(`::warning::Failed to write SARIF file to ${sarifFile}: ${err instanceof Error ? err.message : String(err)}`);
+          }
+        }
+
+        // 3. Generate Markdown report for Job Summary and optional sticky PR comment.
+        let writtenMarkdown = '';
+        try {
+          const markdownText = formatMarkdownReport(reportInput, {
+            version: CI_BURN_VERSION,
+          });
+          const markdownPath = path.join(tempDir, 'ci-burn-report.md');
+          fs.mkdirSync(path.dirname(markdownPath), { recursive: true });
+          fs.writeFileSync(markdownPath, markdownText.endsWith('\n') ? markdownText : `${markdownText}\n`, 'utf8');
+          writtenMarkdown = markdownPath;
+
+          const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+          if (summaryPath) {
+            fs.appendFileSync(summaryPath, `${markdownText}\n`, 'utf8');
+          }
+        } catch (err) {
+          console.warn(`::warning::Failed to generate Markdown report: ${err instanceof Error ? err.message : String(err)}`);
+        }
+
+        const exitCode = liveError
+          ? 2
+          : shouldFail(staticReport.diagnostics, effectiveConfig.failOn)
+            ? 1
+            : 0;
+
+        appendOutput('health-score', staticReport.healthScore);
+        appendOutput('diagnostics-count', staticReport.diagnostics.length);
+        appendOutput('sarif-file', sarifOutPath);
+        appendOutput('markdown-file', writtenMarkdown);
+        appendOutput('exit-code', exitCode);
+        EOF
+
+    - name: Post sticky PR comment
+      if: ${{ !cancelled() && inputs.comment-pr == 'true' && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target') && steps.run-ci-burn.outputs.markdown-file != '' }}
+      uses: actions/github-script@v7
+      env:
+        MARKDOWN_FILE: ${{ steps.run-ci-burn.outputs.markdown-file }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('node:fs');
+          const marker = '<!-- ci-burn-report -->';
+          const mdPath = process.env.MARKDOWN_FILE;
+          if (!mdPath || !fs.existsSync(mdPath)) {
+            core.info('No ci-burn Markdown report found; skipping PR comment.');
+            return;
+          }
+
+          let body = fs.readFileSync(mdPath, 'utf8').trim();
+          if (!body.includes(marker)) {
+            body = `${marker}\n${body}`;
+          }
+
+          const { owner, repo } = context.repo;
+          const issue_number = context.issue.number;
+
+          try {
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find((c) => typeof c.body === 'string' && c.body.includes(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }
+          } catch (err) {
+            core.warning(`Could not post ci-burn PR comment (check pull-requests: write permission or fork PR restrictions): ${err.message}`);
+          }
+
+    - name: Enforce fail-on threshold
+      if: ${{ !cancelled() && steps.run-ci-burn.outputs.exit-code != '0' }}
+      shell: bash
+      env:
+        CI_BURN_EXIT_CODE: ${{ steps.run-ci-burn.outputs.exit-code }}
+      run: |
+        EXIT_CODE="${CI_BURN_EXIT_CODE:-2}"
+        if [ "${EXIT_CODE}" = "1" ]; then
+          echo "::error::ci-burn found workflow diagnostics meeting or exceeding the fail-on threshold."
+        else
+          echo "::error::ci-burn failed with a runtime or configuration error (exit code ${EXIT_CODE})."
+        fi
+        exit "${EXIT_CODE}"
