@@ -5,8 +5,12 @@
  * - CB009: Unguarded strategy.matrix explosion
  */
 
+import path from 'node:path';
 import { formatUsd, resolveRunnerDetails, resolveRunnerRate } from '../pricing.js';
 import type { CiBurnConfig, Diagnostic, ParsedJob, ParsedStep, ParsedWorkflow, Rule } from '../types.js';
+
+const RELEASE_MATRIX_WORKFLOW_RE =
+  /(?:^|[-_.\s/])(release|publish|deploy|deployment|beta|preview|canary)(?:$|[-_.\s.])/i;
 
 /** Strong indicators that a job genuinely requires macOS/Apple or Windows native tooling. */
 const NATIVE_MACOS_RE =
@@ -325,6 +329,17 @@ export const cb009MatrixExplosion: Rule = {
   check(workflow: ParsedWorkflow, _config: CiBurnConfig): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
     const triggersPr = Boolean(workflow.on['pull_request'] || workflow.on['pull_request_target']);
+
+    // Release/binary-packaging workflows (not triggered on PRs) legitimately fan out across all release targets
+    const baseName = path.basename(workflow.file, path.extname(workflow.file));
+    const isNonPrReleaseWorkflow =
+      !triggersPr &&
+      (Boolean(workflow.on['release']) ||
+        RELEASE_MATRIX_WORKFLOW_RE.test(baseName) ||
+        (workflow.name !== undefined && RELEASE_MATRIX_WORKFLOW_RE.test(workflow.name)));
+    if (isNonPrReleaseWorkflow) {
+      return [];
+    }
 
     for (const job of workflow.jobs) {
       if (job.uses) continue;

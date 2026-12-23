@@ -98,7 +98,7 @@ describe('action-dist self-contained esbuild bundles', () => {
 
     const versionRun = await runNode([isolatedCli, '--version'], tempDir);
     expect(versionRun.exitCode).toBe(0);
-    expect(versionRun.stdout.trim()).toBe('ci-burn v1.0.0');
+    expect(versionRun.stdout.trim()).toBe('ci-burn v1.0.1');
     expect(versionRun.stderr).toBe('');
 
     const bloatedRun = await runNode([isolatedCli, isolatedBloated, '--no-color'], tempDir);

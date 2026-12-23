@@ -1,6 +1,6 @@
 {
   "name": "ci-burn",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "GitHub Actions cost, 60-second round-up tax, and CI workflow waste profiler",
   "type": "module",
   "license": "MIT",

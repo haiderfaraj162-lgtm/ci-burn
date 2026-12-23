@@ -1,5 +1,5 @@
 /**
- * Public programmatic API for ci-burn (v1.0.0).
+ * Public programmatic API for ci-burn (v1.0.1).
  *
  * GitHub Actions cost, 60-second round-up tax, and CI workflow waste profiler.
  */

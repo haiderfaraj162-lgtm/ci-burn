@@ -21,7 +21,7 @@ import type {
   StaticReport,
 } from '../types.js';
 
-export const CI_BURN_VERSION = '1.0.0';
+export const CI_BURN_VERSION = '1.0.1';
 
 export interface TerminalReportOptions {
   /** Force ANSI color on or off. When omitted, auto-detects from NO_COLOR / FORCE_COLOR / TTY. */
@@ -30,7 +30,7 @@ export interface TerminalReportOptions {
   isTTY?: boolean;
   /** Override environment variables for color detection (primarily for tests). */
   env?: NodeJS.ProcessEnv;
-  /** Override version displayed in header (default: `1.0.0`). */
+  /** Override version displayed in header (default: `1.0.1`). */
   version?: string;
 }
 

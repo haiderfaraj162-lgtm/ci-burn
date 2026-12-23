@@ -85,10 +85,14 @@ const FULL_HISTORY_ACTION_PREFIXES = [
   'peaceiris/actions-gh-pages',
   'jamesives/github-pages-deploy-action',
   'goreleaser/goreleaser-action',
+  'autofix-ci/action',
+  'nxtlvlsoftware/git-subtree-action',
 ];
 
 const FULL_HISTORY_RUN_RE =
-  /\b(semantic-release|changeset|standard-version|release-it|conventional-changelog|git\s+(?:log|rev-list|describe|diff\s+origin|merge-base|shortlog|tag|blame)|goreleaser|sonar-scanner|gitleaks|trufflehog|nx\s+affected|turbo\b.*--filter|commitlint)\b/i;
+  /\b(semantic-release|changeset|standard-version|release-it|conventional-changelog|git\s+(?:log|rev-list|describe|diff|merge-base|shortlog|tag|blame|cherry-pick|subtree|cat-file|format-patch)|goreleaser|sonar-scanner|gitleaks|trufflehog|nx\s+affected|turbo\b.*--filter|commitlint|pre-commit|prek)\b|--from-ref\b|github\.event\.pull_request\.base\.sha|github\.event\.before|GITHUB_BASE_REF/i;
+
+const FULL_HISTORY_ENV_RE = /github\.event\.pull_request\.base\.sha|github\.event\.before/i;
 
 function getActionBaseName(uses?: string): string {
   if (!uses) return '';
@@ -187,6 +191,9 @@ function needsFullGitHistory(workflow: ParsedWorkflow, job: ParsedJob): boolean 
       return true;
     }
     if (step.run && FULL_HISTORY_RUN_RE.test(step.run)) {
+      return true;
+    }
+    if (Object.values(step.env).some((v) => FULL_HISTORY_ENV_RE.test(v))) {
       return true;
     }
   }
@@ -298,6 +305,19 @@ function findLongestRedundantSerialChain(workflow: ParsedWorkflow): ParsedJob[] 
     .filter((j): j is ParsedJob => j !== undefined);
 }
 
+function getWritePermissionSignature(permissions: unknown): string {
+  if (!permissions || typeof permissions !== 'object' || Array.isArray(permissions)) {
+    return typeof permissions === 'string' && permissions.toLowerCase() === 'write-all'
+      ? 'write-all'
+      : '';
+  }
+  return Object.entries(permissions as Record<string, unknown>)
+    .filter(([, level]) => String(level).trim().toLowerCase() === 'write')
+    .map(([scope]) => scope.trim().toLowerCase())
+    .sort()
+    .join(',');
+}
+
 /**
  * CB010: Micro-job 60-second round-up billing tax risk.
  */
@@ -310,7 +330,7 @@ export const cb010MicroJobRoundUpTax: Rule = {
     'Detects >=3 tiny independent lightweight jobs on the same runner that each bill a full rounded-up minute instead of sharing one combined job.',
   check(workflow: ParsedWorkflow, config: CiBurnConfig): Diagnostic[] {
     const diagnostics: Diagnostic[] = [];
-    const byRunner = new Map<string, ParsedJob[]>();
+    const byExecutionGroup = new Map<string, ParsedJob[]>();
 
     for (const job of workflow.jobs) {
       if (!isLightweightMicroJob(job)) continue;
@@ -319,13 +339,18 @@ export const cb010MicroJobRoundUpTax: Rule = {
       const details = resolveRunnerDetails(job.runsOn, config.customRunnerRates);
       if (details.isDynamic) continue;
 
+      // Only group micro-jobs that actually run under the same condition and write-permission scope
+      // (avoids false positives on mutually exclusive `if:` dispatch/label jobs and least-privilege jobs).
       const runnerKey = job.runsOn.map((r) => r.toLowerCase()).sort().join(',');
-      const group = byRunner.get(runnerKey) ?? [];
+      const ifKey = (job.if ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const writePermKey = getWritePermissionSignature(job.permissions);
+      const groupKey = `${runnerKey}::${ifKey}::${writePermKey}`;
+      const group = byExecutionGroup.get(groupKey) ?? [];
       group.push(job);
-      byRunner.set(runnerKey, group);
+      byExecutionGroup.set(groupKey, group);
     }
 
-    for (const group of byRunner.values()) {
+    for (const group of byExecutionGroup.values()) {
       if (group.length < 3) continue;
 
       const firstJob = group[0];

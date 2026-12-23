@@ -73,17 +73,17 @@ function visit(node, visitor) {
 visit.BREAK = BREAK;
 visit.SKIP = SKIP;
 visit.REMOVE = REMOVE;
-function visit_(key, node, visitor, path8) {
-  const ctrl = callVisitor(key, node, visitor, path8);
+function visit_(key, node, visitor, path9) {
+  const ctrl = callVisitor(key, node, visitor, path9);
   if (isNode(ctrl) || isPair(ctrl)) {
-    replaceNode(key, path8, ctrl);
-    return visit_(key, ctrl, visitor, path8);
+    replaceNode(key, path9, ctrl);
+    return visit_(key, ctrl, visitor, path9);
   }
   if (typeof ctrl !== "symbol") {
     if (isCollection(node)) {
-      path8 = Object.freeze(path8.concat(node));
+      path9 = Object.freeze(path9.concat(node));
       for (let i = 0; i < node.items.length; ++i) {
-        const ci = visit_(i, node.items[i], visitor, path8);
+        const ci = visit_(i, node.items[i], visitor, path9);
         if (typeof ci === "number")
           i = ci - 1;
         else if (ci === BREAK)
@@ -94,13 +94,13 @@ function visit_(key, node, visitor, path8) {
         }
       }
     } else if (isPair(node)) {
-      path8 = Object.freeze(path8.concat(node));
-      const ck = visit_("key", node.key, visitor, path8);
+      path9 = Object.freeze(path9.concat(node));
+      const ck = visit_("key", node.key, visitor, path9);
       if (ck === BREAK)
         return BREAK;
       else if (ck === REMOVE)
         node.key = null;
-      const cv = visit_("value", node.value, visitor, path8);
+      const cv = visit_("value", node.value, visitor, path9);
       if (cv === BREAK)
         return BREAK;
       else if (cv === REMOVE)
@@ -121,17 +121,17 @@ async function visitAsync(node, visitor) {
 visitAsync.BREAK = BREAK;
 visitAsync.SKIP = SKIP;
 visitAsync.REMOVE = REMOVE;
-async function visitAsync_(key, node, visitor, path8) {
-  const ctrl = await callVisitor(key, node, visitor, path8);
+async function visitAsync_(key, node, visitor, path9) {
+  const ctrl = await callVisitor(key, node, visitor, path9);
   if (isNode(ctrl) || isPair(ctrl)) {
-    replaceNode(key, path8, ctrl);
-    return visitAsync_(key, ctrl, visitor, path8);
+    replaceNode(key, path9, ctrl);
+    return visitAsync_(key, ctrl, visitor, path9);
   }
   if (typeof ctrl !== "symbol") {
     if (isCollection(node)) {
-      path8 = Object.freeze(path8.concat(node));
+      path9 = Object.freeze(path9.concat(node));
       for (let i = 0; i < node.items.length; ++i) {
-        const ci = await visitAsync_(i, node.items[i], visitor, path8);
+        const ci = await visitAsync_(i, node.items[i], visitor, path9);
         if (typeof ci === "number")
           i = ci - 1;
         else if (ci === BREAK)
@@ -142,13 +142,13 @@ async function visitAsync_(key, node, visitor, path8) {
         }
       }
     } else if (isPair(node)) {
-      path8 = Object.freeze(path8.concat(node));
-      const ck = await visitAsync_("key", node.key, visitor, path8);
+      path9 = Object.freeze(path9.concat(node));
+      const ck = await visitAsync_("key", node.key, visitor, path9);
       if (ck === BREAK)
         return BREAK;
       else if (ck === REMOVE)
         node.key = null;
-      const cv = await visitAsync_("value", node.value, visitor, path8);
+      const cv = await visitAsync_("value", node.value, visitor, path9);
       if (cv === BREAK)
         return BREAK;
       else if (cv === REMOVE)
@@ -175,23 +175,23 @@ function initVisitor(visitor) {
   }
   return visitor;
 }
-function callVisitor(key, node, visitor, path8) {
+function callVisitor(key, node, visitor, path9) {
   if (typeof visitor === "function")
-    return visitor(key, node, path8);
+    return visitor(key, node, path9);
   if (isMap(node))
-    return visitor.Map?.(key, node, path8);
+    return visitor.Map?.(key, node, path9);
   if (isSeq(node))
-    return visitor.Seq?.(key, node, path8);
+    return visitor.Seq?.(key, node, path9);
   if (isPair(node))
-    return visitor.Pair?.(key, node, path8);
+    return visitor.Pair?.(key, node, path9);
   if (isScalar(node))
-    return visitor.Scalar?.(key, node, path8);
+    return visitor.Scalar?.(key, node, path9);
   if (isAlias(node))
-    return visitor.Alias?.(key, node, path8);
+    return visitor.Alias?.(key, node, path9);
   return void 0;
 }
-function replaceNode(key, path8, node) {
-  const parent = path8[path8.length - 1];
+function replaceNode(key, path9, node) {
+  const parent = path9[path9.length - 1];
   if (isCollection(parent)) {
     parent.items[key] = node;
   } else if (isPair(parent)) {
@@ -722,10 +722,10 @@ function createNode(value, tagName, ctx) {
 }
 
 // node_modules/yaml/browser/dist/nodes/Collection.js
-function collectionFromPath(schema4, path8, value) {
+function collectionFromPath(schema4, path9, value) {
   let v = value;
-  for (let i = path8.length - 1; i >= 0; --i) {
-    const k = path8[i];
+  for (let i = path9.length - 1; i >= 0; --i) {
+    const k = path9[i];
     if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
       const a = [];
       a[k] = v;
@@ -744,7 +744,7 @@ function collectionFromPath(schema4, path8, value) {
     sourceObjects: /* @__PURE__ */ new Map()
   });
 }
-var isEmptyPath = (path8) => path8 == null || typeof path8 === "object" && !!path8[Symbol.iterator]().next().done;
+var isEmptyPath = (path9) => path9 == null || typeof path9 === "object" && !!path9[Symbol.iterator]().next().done;
 var Collection = class extends NodeBase {
   constructor(type, schema4) {
     super(type);
@@ -774,11 +774,11 @@ var Collection = class extends NodeBase {
    * be a Pair instance or a `{ key, value }` object, which may not have a key
    * that already exists in the map.
    */
-  addIn(path8, value) {
-    if (isEmptyPath(path8))
+  addIn(path9, value) {
+    if (isEmptyPath(path9))
       this.add(value);
     else {
-      const [key, ...rest] = path8;
+      const [key, ...rest] = path9;
       const node = this.get(key, true);
       if (isCollection(node))
         node.addIn(rest, value);
@@ -792,8 +792,8 @@ var Collection = class extends NodeBase {
    * Removes a value from the collection.
    * @returns `true` if the item was found and removed.
    */
-  deleteIn(path8) {
-    const [key, ...rest] = path8;
+  deleteIn(path9) {
+    const [key, ...rest] = path9;
     if (rest.length === 0)
       return this.delete(key);
     const node = this.get(key, true);
@@ -807,8 +807,8 @@ var Collection = class extends NodeBase {
    * scalar values from their surrounding node; to disable set `keepScalar` to
    * `true` (collections are always returned intact).
    */
-  getIn(path8, keepScalar) {
-    const [key, ...rest] = path8;
+  getIn(path9, keepScalar) {
+    const [key, ...rest] = path9;
     const node = this.get(key, true);
     if (rest.length === 0)
       return !keepScalar && isScalar(node) ? node.value : node;
@@ -826,8 +826,8 @@ var Collection = class extends NodeBase {
   /**
    * Checks if the collection includes a value with the key `key`.
    */
-  hasIn(path8) {
-    const [key, ...rest] = path8;
+  hasIn(path9) {
+    const [key, ...rest] = path9;
     if (rest.length === 0)
       return this.has(key);
     const node = this.get(key, true);
@@ -837,8 +837,8 @@ var Collection = class extends NodeBase {
    * Sets a value in this collection. For `!!set`, `value` needs to be a
    * boolean to add/remove the item from the set.
    */
-  setIn(path8, value) {
-    const [key, ...rest] = path8;
+  setIn(path9, value) {
+    const [key, ...rest] = path9;
     if (rest.length === 0) {
       this.set(key, value);
     } else {
@@ -2977,9 +2977,9 @@ var Document = class _Document {
       this.contents.add(value);
   }
   /** Adds a value to the document. */
-  addIn(path8, value) {
+  addIn(path9, value) {
     if (assertCollection(this.contents))
-      this.contents.addIn(path8, value);
+      this.contents.addIn(path9, value);
   }
   /**
    * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3054,14 +3054,14 @@ var Document = class _Document {
    * Removes a value from the document.
    * @returns `true` if the item was found and removed.
    */
-  deleteIn(path8) {
-    if (isEmptyPath(path8)) {
+  deleteIn(path9) {
+    if (isEmptyPath(path9)) {
       if (this.contents == null)
         return false;
       this.contents = null;
       return true;
     }
-    return assertCollection(this.contents) ? this.contents.deleteIn(path8) : false;
+    return assertCollection(this.contents) ? this.contents.deleteIn(path9) : false;
   }
   /**
    * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3076,10 +3076,10 @@ var Document = class _Document {
    * scalar values from their surrounding node; to disable set `keepScalar` to
    * `true` (collections are always returned intact).
    */
-  getIn(path8, keepScalar) {
-    if (isEmptyPath(path8))
+  getIn(path9, keepScalar) {
+    if (isEmptyPath(path9))
       return !keepScalar && isScalar(this.contents) ? this.contents.value : this.contents;
-    return isCollection(this.contents) ? this.contents.getIn(path8, keepScalar) : void 0;
+    return isCollection(this.contents) ? this.contents.getIn(path9, keepScalar) : void 0;
   }
   /**
    * Checks if the document includes a value with the key `key`.
@@ -3090,10 +3090,10 @@ var Document = class _Document {
   /**
    * Checks if the document includes a value at `path`.
    */
-  hasIn(path8) {
-    if (isEmptyPath(path8))
+  hasIn(path9) {
+    if (isEmptyPath(path9))
       return this.contents !== void 0;
-    return isCollection(this.contents) ? this.contents.hasIn(path8) : false;
+    return isCollection(this.contents) ? this.contents.hasIn(path9) : false;
   }
   /**
    * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3110,13 +3110,13 @@ var Document = class _Document {
    * Sets a value in this document. For `!!set`, `value` needs to be a
    * boolean to add/remove the item from the set.
    */
-  setIn(path8, value) {
-    if (isEmptyPath(path8)) {
+  setIn(path9, value) {
+    if (isEmptyPath(path9)) {
       this.contents = value;
     } else if (this.contents == null) {
-      this.contents = collectionFromPath(this.schema, Array.from(path8), value);
+      this.contents = collectionFromPath(this.schema, Array.from(path9), value);
     } else if (assertCollection(this.contents)) {
-      this.contents.setIn(path8, value);
+      this.contents.setIn(path9, value);
     }
   }
   /**
@@ -4667,9 +4667,9 @@ function visit2(cst, visitor) {
 visit2.BREAK = BREAK2;
 visit2.SKIP = SKIP2;
 visit2.REMOVE = REMOVE2;
-visit2.itemAtPath = (cst, path8) => {
+visit2.itemAtPath = (cst, path9) => {
   let item = cst;
-  for (const [field, index] of path8) {
+  for (const [field, index] of path9) {
     const tok = item?.[field];
     if (tok && "items" in tok) {
       item = tok.items[index];
@@ -4678,23 +4678,23 @@ visit2.itemAtPath = (cst, path8) => {
   }
   return item;
 };
-visit2.parentCollection = (cst, path8) => {
-  const parent = visit2.itemAtPath(cst, path8.slice(0, -1));
-  const field = path8[path8.length - 1][0];
+visit2.parentCollection = (cst, path9) => {
+  const parent = visit2.itemAtPath(cst, path9.slice(0, -1));
+  const field = path9[path9.length - 1][0];
   const coll = parent?.[field];
   if (coll && "items" in coll)
     return coll;
   throw new Error("Parent collection not found");
 };
-function _visit(path8, item, visitor) {
-  let ctrl = visitor(item, path8);
+function _visit(path9, item, visitor) {
+  let ctrl = visitor(item, path9);
   if (typeof ctrl === "symbol")
     return ctrl;
   for (const field of ["key", "value"]) {
     const token = item[field];
     if (token && "items" in token) {
       for (let i = 0; i < token.items.length; ++i) {
-        const ci = _visit(Object.freeze(path8.concat([[field, i]])), token.items[i], visitor);
+        const ci = _visit(Object.freeze(path9.concat([[field, i]])), token.items[i], visitor);
         if (typeof ci === "number")
           i = ci - 1;
         else if (ci === BREAK2)
@@ -4705,10 +4705,10 @@ function _visit(path8, item, visitor) {
         }
       }
       if (typeof ctrl === "function" && field === "key")
-        ctrl = ctrl(item, path8);
+        ctrl = ctrl(item, path9);
     }
   }
-  return typeof ctrl === "function" ? ctrl(item, path8) : ctrl;
+  return typeof ctrl === "function" ? ctrl(item, path9) : ctrl;
 }
 
 // node_modules/yaml/browser/dist/parse/cst.js
@@ -7889,7 +7889,7 @@ function formatUsd(amount) {
 
 // src/rules/index.ts
 import { stat as stat3 } from "node:fs/promises";
-import path5 from "node:path";
+import path6 from "node:path";
 
 // src/rules/caching.ts
 var GENERIC_CACHE_ACTIONS = [
@@ -7904,6 +7904,88 @@ var RUST_CACHE_ACTIONS = [
   ...GENERIC_CACHE_ACTIONS
 ];
 var CARGO_RUN_RE = /(?:^|[\s;&|(])cargo\s+(?:build|test|check|clippy|run|bench|nextest|install|doc|package|publish|fetch)\b/m;
+var CARGO_PREBUILT_ARCHIVE_RE = /\bcargo\s+nextest\b[\s\S]*--archive-file\b|--archive-file\b[\s\S]*\bcargo\s+nextest\b/;
+var NODE_DEP_INSTALL_OR_BUILD_RE = /\b(?:npm\s+(?:ci|install|i)(?!\s+(?:-g|--global))|pnpm\s+(?:install|i|dlx|run|test|build|exec)|yarn(?:\s|$)|bun\s+(?:install|i)|corepack)\b/i;
+var PYTHON_DEP_INSTALL_RE = /\b(?:pip3?\s+install|pipenv\s+install|poetry\s+install|pdm\s+install|hatch\b|flit\b|uv\s+(?:sync|pip|run|tool)|tox\b|nox\b|pytest\b|mypy\b|pre-commit\b|prek\b)\b/i;
+function isExplicitlyDisabled(value) {
+  if (value === false) return true;
+  if (typeof value === "string") {
+    return value.trim().toLowerCase() === "false";
+  }
+  return false;
+}
+function jobHasCachedPnpmSetup(job) {
+  return job.steps.some((step) => {
+    const base = getActionBaseName(step.uses);
+    return (base === "pnpm/action-setup" || base === "pnpm/setup") && isTruthyWithOption(step.with["cache"]);
+  });
+}
+function jobInstallsNodeDependencies(job) {
+  const nonSetupSteps = job.steps.filter((s) => {
+    const base = getActionBaseName(s.uses);
+    return base !== "actions/checkout" && base !== "actions/setup-node";
+  });
+  if (nonSetupSteps.length === 0) return true;
+  for (const step of nonSetupSteps) {
+    const base = getActionBaseName(step.uses);
+    if (base === "pnpm/action-setup" || base === "pnpm/setup") {
+      if (isTruthyWithOption(step.with["run_install"])) return true;
+    }
+    if (step.run && NODE_DEP_INSTALL_OR_BUILD_RE.test(step.run)) {
+      return true;
+    }
+  }
+  return false;
+}
+function jobInstallsPythonDependencies(job) {
+  const nonSetupSteps = job.steps.filter((s) => {
+    const base = getActionBaseName(s.uses);
+    return base !== "actions/checkout" && base !== "actions/setup-python";
+  });
+  if (nonSetupSteps.length === 0) return true;
+  for (const step of nonSetupSteps) {
+    if (step.run && PYTHON_DEP_INSTALL_RE.test(step.run)) {
+      return true;
+    }
+  }
+  return false;
+}
+function extractActionMajorVersion(step, rawText) {
+  const ref = step.uses?.split("@")[1]?.trim();
+  if (ref) {
+    const tagMatch = ref.match(/^v(\d+)(?:\.|$)/i);
+    if (tagMatch) {
+      return Number.parseInt(tagMatch[1], 10);
+    }
+  }
+  const lineNum = step.usesLoc?.line ?? step.loc.line;
+  const line = rawText.split(/\r?\n/)[lineNum - 1] ?? "";
+  const commentMatch = line.match(/#.*?(?:@|\b)v(\d+)(?:\.\d+)*\b/i);
+  if (commentMatch) {
+    return Number.parseInt(commentMatch[1], 10);
+  }
+  return void 0;
+}
+function jobHasRustCache(job) {
+  return job.steps.some((step) => {
+    const base = getActionBaseName(step.uses);
+    if (RUST_CACHE_ACTIONS.includes(base)) {
+      return true;
+    }
+    if (base === "moonrepo/setup-rust" && !isExplicitlyDisabled(step.with["cache"])) {
+      return true;
+    }
+    if (base.startsWith("./") && /\b(?:rust|cargo|cache)\b/i.test(base.replace(/[-_/]/g, " "))) {
+      return true;
+    }
+    return false;
+  });
+}
+function jobHasEarlierFrozenYarnInstall(job, beforeIndex) {
+  return job.steps.some(
+    (s) => s.index < beforeIndex && typeof s.run === "string" && /\byarn\b[^\n]*(?:--immutable|--frozen-lockfile)\b/.test(s.run)
+  );
+}
 function getActionBaseName(uses) {
   if (!uses) return "";
   return uses.split("@")[0].trim().toLowerCase();
@@ -7977,7 +8059,7 @@ function findUnpinnedInstallCommand(step) {
     );
     if (npmMatch) {
       const args = npmMatch[1] ?? "";
-      if (/(?:^|\s)(-g|--global|--location=global)(?:\s|$)/.test(args)) {
+      if (/(?:^|\s)(-g|--global|--location=global|--no-save)(?:\s|$)/.test(args)) {
         continue;
       }
       return { tool: "npm", command: cmd };
@@ -7987,7 +8069,10 @@ function findUnpinnedInstallCommand(step) {
     );
     if (yarnInstallMatch) {
       const args = yarnInstallMatch[1] ?? "";
-      if (/(?:^|\s)(--frozen-lockfile|--immutable)(?:\s|$)/.test(args)) {
+      if (/(?:^|\s)(--frozen-lockfile|--immutable|--no-immutable)(?:\s|$)/.test(args)) {
+        continue;
+      }
+      if (commands.some((c) => /\byarn\s+dedupe\s+--check\b/.test(c))) {
         continue;
       }
       return { tool: "yarn", command: cmd };
@@ -7997,12 +8082,17 @@ function findUnpinnedInstallCommand(step) {
     );
     if (bareYarnMatch) {
       const args = (bareYarnMatch[1] ?? "").trim();
+      if (commands.some((c) => /\byarn\s+dedupe\s+--check\b/.test(c))) {
+        continue;
+      }
       if (args.length === 0) {
         return { tool: "yarn", command: cmd };
       }
       const tokens = args.split(/\s+/);
       const onlyFlags = tokens.every((t) => t.startsWith("-"));
-      const hasLockFlag = tokens.some((t) => t === "--frozen-lockfile" || t === "--immutable");
+      const hasLockFlag = tokens.some(
+        (t) => t === "--frozen-lockfile" || t === "--immutable" || t === "--no-immutable"
+      );
       if (onlyFlags && !hasLockFlag) {
         return { tool: "yarn", command: cmd };
       }
@@ -8019,17 +8109,26 @@ var cb005UncachedNode = {
   check(workflow, _config) {
     const diagnostics = [];
     for (const job of workflow.jobs) {
-      if (job.uses || jobHasGenericCache(job)) {
+      if (job.uses || jobHasGenericCache(job) || jobHasCachedPnpmSetup(job)) {
+        continue;
+      }
+      if (!jobInstallsNodeDependencies(job)) {
         continue;
       }
       const pkgManager = detectNodePackageManager(job);
+      let reportedForJob = false;
       for (const step of job.steps) {
         if (getActionBaseName(step.uses) !== "actions/setup-node") {
           continue;
         }
         if (isTruthyWithOption(step.with["cache"])) {
+          reportedForJob = true;
           continue;
         }
+        if (reportedForJob) {
+          continue;
+        }
+        reportedForJob = true;
         const loc = step.usesLoc ?? step.loc;
         const nodeVersion = step.with["node-version"] !== void 0 ? String(step.with["node-version"]) : "20";
         diagnostics.push({
@@ -8068,14 +8167,15 @@ var cb006UncachedPython = {
       if (job.uses || jobHasGenericCache(job)) {
         continue;
       }
-      const hasCachedUv = job.steps.some(
-        (s) => getActionBaseName(s.uses) === "astral-sh/setup-uv" && isEnabledTrueOption(s.with["enable-cache"])
+      const hasUvStep = job.steps.some(
+        (s) => getActionBaseName(s.uses) === "astral-sh/setup-uv"
       );
       const pythonManager = detectPythonCacheManager(job);
+      const installsPythonDeps = jobInstallsPythonDependencies(job);
       for (const step of job.steps) {
         const base = getActionBaseName(step.uses);
         if (base === "actions/setup-python") {
-          if (isTruthyWithOption(step.with["cache"]) || hasCachedUv) {
+          if (isTruthyWithOption(step.with["cache"]) || hasUvStep || !installsPythonDeps) {
             continue;
           }
           const loc = step.usesLoc ?? step.loc;
@@ -8100,7 +8200,8 @@ var cb006UncachedPython = {
             ].join("\n")
           });
         } else if (base === "astral-sh/setup-uv") {
-          if (isEnabledTrueOption(step.with["enable-cache"])) {
+          const uvCacheEnabled = isEnabledTrueOption(step.with["enable-cache"]) || !isExplicitlyDisabled(step.with["enable-cache"]) && isTruthyWithOption(step.with["cache-dependency-glob"]);
+          if (uvCacheEnabled) {
             continue;
           }
           const loc = step.usesLoc ?? step.loc;
@@ -8139,14 +8240,15 @@ var cb007UncachedBuildToolchains = {
     for (const job of workflow.jobs) {
       if (job.uses) continue;
       const hasGenericCache = jobHasGenericCache(job);
-      const hasRustCache = job.steps.some(
-        (s) => RUST_CACHE_ACTIONS.includes(getActionBaseName(s.uses))
-      );
+      const hasRustCache = jobHasRustCache(job);
       let reportedRustForJob = false;
       for (const step of job.steps) {
         const base = getActionBaseName(step.uses);
         if (base === "actions/setup-go" && !hasGenericCache) {
-          const hasGoCache = isEnabledTrueOption(step.with["cache"]) || isTruthyWithOption(step.with["cache-dependency-path"]);
+          const explicitlyDisabled = isExplicitlyDisabled(step.with["cache"]);
+          const majorVersion = extractActionMajorVersion(step, workflow.rawText);
+          const defaultsToCached = majorVersion !== void 0 && majorVersion >= 4;
+          const hasGoCache = !explicitlyDisabled && (isEnabledTrueOption(step.with["cache"]) || isTruthyWithOption(step.with["cache-dependency-path"]) || defaultsToCached);
           if (!hasGoCache) {
             const loc = step.usesLoc ?? step.loc;
             const goVersion = step.with["go-version"] !== void 0 ? String(step.with["go-version"]) : "1.23";
@@ -8159,8 +8261,8 @@ var cb007UncachedBuildToolchains = {
               column: loc.column,
               endLine: loc.endLine,
               jobId: job.id,
-              message: `Job "${job.id}" uses actions/setup-go without explicit caching.`,
-              why: "Explicitly enabling Go module and build caching prevents cold module downloads and recompilation on every run.",
+              message: explicitlyDisabled ? `Job "${job.id}" disables Go caching (cache: false) on actions/setup-go.` : `Job "${job.id}" uses actions/setup-go without caching enabled.`,
+              why: "Enabling Go module and build caching prevents cold module downloads and recompilation on every run.",
               estimatedSavings: "20–90s per run",
               fixYaml: [
                 "- uses: actions/setup-go@v5",
@@ -8205,7 +8307,7 @@ var cb007UncachedBuildToolchains = {
           continue;
         }
         if (!hasRustCache && !reportedRustForJob) {
-          const isCargoStep = base === "actions-rs/cargo" || typeof step.run === "string" && CARGO_RUN_RE.test(step.run);
+          const isCargoStep = base === "actions-rs/cargo" || typeof step.run === "string" && CARGO_RUN_RE.test(step.run) && !CARGO_PREBUILT_ARCHIVE_RE.test(step.run);
           if (isCargoStep) {
             reportedRustForJob = true;
             const loc = step.runLoc ?? step.usesLoc ?? step.loc;
@@ -8243,6 +8345,9 @@ var cb013UnpinnedPackageInstall = {
       for (const step of job.steps) {
         const match = findUnpinnedInstallCommand(step);
         if (!match) continue;
+        if (match.tool === "yarn" && jobHasEarlierFrozenYarnInstall(job, step.index)) {
+          continue;
+        }
         const loc = step.runLoc ?? step.loc;
         if (match.tool === "npm") {
           diagnostics.push({
@@ -8345,9 +8450,12 @@ var FULL_HISTORY_ACTION_PREFIXES = [
   "dorny/paths-filter",
   "peaceiris/actions-gh-pages",
   "jamesives/github-pages-deploy-action",
-  "goreleaser/goreleaser-action"
+  "goreleaser/goreleaser-action",
+  "autofix-ci/action",
+  "nxtlvlsoftware/git-subtree-action"
 ];
-var FULL_HISTORY_RUN_RE = /\b(semantic-release|changeset|standard-version|release-it|conventional-changelog|git\s+(?:log|rev-list|describe|diff\s+origin|merge-base|shortlog|tag|blame)|goreleaser|sonar-scanner|gitleaks|trufflehog|nx\s+affected|turbo\b.*--filter|commitlint)\b/i;
+var FULL_HISTORY_RUN_RE = /\b(semantic-release|changeset|standard-version|release-it|conventional-changelog|git\s+(?:log|rev-list|describe|diff|merge-base|shortlog|tag|blame|cherry-pick|subtree|cat-file|format-patch)|goreleaser|sonar-scanner|gitleaks|trufflehog|nx\s+affected|turbo\b.*--filter|commitlint|pre-commit|prek)\b|--from-ref\b|github\.event\.pull_request\.base\.sha|github\.event\.before|GITHUB_BASE_REF/i;
+var FULL_HISTORY_ENV_RE = /github\.event\.pull_request\.base\.sha|github\.event\.before/i;
 function getActionBaseName2(uses) {
   if (!uses) return "";
   return uses.split("@")[0].trim().toLowerCase();
@@ -8431,6 +8539,9 @@ function needsFullGitHistory(workflow, job) {
     if (step.run && FULL_HISTORY_RUN_RE.test(step.run)) {
       return true;
     }
+    if (Object.values(step.env).some((v) => FULL_HISTORY_ENV_RE.test(v))) {
+      return true;
+    }
   }
   return false;
 }
@@ -8504,6 +8615,12 @@ function findLongestRedundantSerialChain(workflow) {
   }
   return bestChain.map((id) => workflow.jobsById[id]).filter((j) => j !== void 0);
 }
+function getWritePermissionSignature(permissions) {
+  if (!permissions || typeof permissions !== "object" || Array.isArray(permissions)) {
+    return typeof permissions === "string" && permissions.toLowerCase() === "write-all" ? "write-all" : "";
+  }
+  return Object.entries(permissions).filter(([, level]) => String(level).trim().toLowerCase() === "write").map(([scope]) => scope.trim().toLowerCase()).sort().join(",");
+}
 var cb010MicroJobRoundUpTax = {
   id: "CB010",
   title: "Micro-job 60-second round-up tax risk",
@@ -8512,18 +8629,21 @@ var cb010MicroJobRoundUpTax = {
   description: "Detects >=3 tiny independent lightweight jobs on the same runner that each bill a full rounded-up minute instead of sharing one combined job.",
   check(workflow, config) {
     const diagnostics = [];
-    const byRunner = /* @__PURE__ */ new Map();
+    const byExecutionGroup = /* @__PURE__ */ new Map();
     for (const job of workflow.jobs) {
       if (!isLightweightMicroJob(job)) continue;
       if (job.runsOn.length === 0) continue;
       const details = resolveRunnerDetails(job.runsOn, config.customRunnerRates);
       if (details.isDynamic) continue;
       const runnerKey = job.runsOn.map((r) => r.toLowerCase()).sort().join(",");
-      const group = byRunner.get(runnerKey) ?? [];
+      const ifKey = (job.if ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+      const writePermKey = getWritePermissionSignature(job.permissions);
+      const groupKey = `${runnerKey}::${ifKey}::${writePermKey}`;
+      const group = byExecutionGroup.get(groupKey) ?? [];
       group.push(job);
-      byRunner.set(runnerKey, group);
+      byExecutionGroup.set(groupKey, group);
     }
-    for (const group of byRunner.values()) {
+    for (const group of byExecutionGroup.values()) {
       if (group.length < 3) continue;
       const firstJob = group[0];
       const runnerLabel = firstJob.runsOn.join(", ");
@@ -8689,6 +8809,8 @@ var cb015RedundantSerialInstalls = {
 };
 
 // src/rules/runners.ts
+import path4 from "node:path";
+var RELEASE_MATRIX_WORKFLOW_RE = /(?:^|[-_.\s/])(release|publish|deploy|deployment|beta|preview|canary)(?:$|[-_.\s.])/i;
 var NATIVE_MACOS_RE = /(?:^|[\s/._:-])(xcode|xcodebuild|xcrun|xcframework|swift|swiftc|swiftpm|swiftlint|cocoapods|fastlane|carthage|homebrew|brew|ios|watchos|tvos|visionos|simulator|notarytool|codesign|pkgbuild|productbuild|dmg|hdiutil|mas|apple|appstore|testflight)(?:$|[\s/._:-])|\bpod\s+(?:install|update|repo)\b/i;
 var NATIVE_WINDOWS_RE = /(?:^|[\s/._:-])(msbuild|visualstudio|vswhere|nuget|dotnet|choco|chocolatey|winget|scoop|wix|nsis|inno|signtool|pwsh|powershell|msvc|cygwin|msys2|mingw|win32|win64|wpf|winui|uwp|vcproj|sln)(?:$|[\s/._:-])|\.exe\b|\.msi\b/i;
 var CROSS_PLATFORM_NATIVE_RE = /(?:^|[\s/._:-])(electron-builder|tauri|capacitor|react-native|flutter|cmake|nmake|msbuild|cargo|zig|bazel|vcpkg|conan|node-gyp|prebuild|pyinstaller|cx_freeze|nuitka|cgo|playwright|cypress|selenium|appium)(?:$|[\s/._:-])/i;
@@ -8910,6 +9032,11 @@ var cb009MatrixExplosion = {
   check(workflow, _config) {
     const diagnostics = [];
     const triggersPr = Boolean(workflow.on["pull_request"] || workflow.on["pull_request_target"]);
+    const baseName = path4.basename(workflow.file, path4.extname(workflow.file));
+    const isNonPrReleaseWorkflow = !triggersPr && (Boolean(workflow.on["release"]) || RELEASE_MATRIX_WORKFLOW_RE.test(baseName) || workflow.name !== void 0 && RELEASE_MATRIX_WORKFLOW_RE.test(workflow.name));
+    if (isNonPrReleaseWorkflow) {
+      return [];
+    }
     for (const job of workflow.jobs) {
       if (job.uses) continue;
       const strategy = job.strategy;
@@ -8962,9 +9089,10 @@ var cb009MatrixExplosion = {
 };
 
 // src/rules/triggers.ts
-import path4 from "node:path";
-var RELEASE_OR_DEPLOY_NAME_RE = /(?:^|[-_.\s/])(release|deploy|deployment|publish|rollback|promote|cd|terraform|infra|migration|migrate)(?:$|[-_.\s.])/i;
-var DOCS_OR_META_WORKFLOW_RE = /(?:^|[-_.\s/])(docs?|documentation|markdown|spell|spelling|links?|link-check|stale|labeler|label|triage|pr-title|commitlint|greetings?|welcome|lock|codeowners)(?:$|[-_.\s.])/i;
+import path5 from "node:path";
+var RELEASE_OR_DEPLOY_NAME_RE = /(?:^|[-_.\s/])(release|deploy|deployment|publish|rollback|promote|cd|terraform|infra|migration|migrate|backport|subtree)(?:$|[-_.\s.])/i;
+var DOCS_OR_META_WORKFLOW_RE = /(?:^|[-_.\s/])(docs?|documentation|markdown|spell|spelling|links?|link-check|stale|labeler|label|labels|triage|pr-title|pull[-_]?request[-_]?title|semantic[-_]?pr|semantic[-_]?pull[-_]?request|commitlint|greetings?|welcome|lock|codeowners|autofix|pre[-_]?commit|scorecard|dependency[-_]?review|cla|bot|ai[-_]?policy|conflict)(?:$|[-_.\s.])/i;
+var COPILOT_SETUP_FILE_RE = /^copilot-setup-steps\.ya?ml$/i;
 var PATH_FILTER_ACTIONS = [
   "dorny/paths-filter",
   "tj-actions/changed-files",
@@ -8975,6 +9103,31 @@ function getActionBaseName4(uses) {
   if (!uses) return "";
   return uses.split("@")[0].trim().toLowerCase();
 }
+function isCopilotSetupWorkflow(workflow) {
+  return COPILOT_SETUP_FILE_RE.test(path5.basename(workflow.file));
+}
+function isCodeSyncPullRequestTrigger(trigger) {
+  if (!trigger) return false;
+  if (!Array.isArray(trigger.types) || trigger.types.length === 0) {
+    return true;
+  }
+  return trigger.types.some((t) => t.trim().toLowerCase() === "synchronize");
+}
+function isApiMetadataOnlyWorkflow(workflow) {
+  if (workflow.jobs.length === 0) return false;
+  for (const job of workflow.jobs) {
+    if (job.uses) return false;
+    for (const step of job.steps) {
+      if (getActionBaseName4(step.uses) === "actions/checkout") {
+        return false;
+      }
+      if (step.run && !/^\s*(?:gh\s+api|echo\b|:\s*$)/i.test(step.run.trim())) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
 function isTagOnlyPush(push) {
   if (!push) return false;
   const hasTags = Array.isArray(push.tags) && push.tags.length > 0;
@@ -8983,7 +9136,7 @@ function isTagOnlyPush(push) {
   return hasTags && !hasBranches && !hasBranchesIgnore;
 }
 function isReleaseOrDeployWorkflow(workflow) {
-  const baseName = path4.basename(workflow.file, path4.extname(workflow.file));
+  const baseName = path5.basename(workflow.file, path5.extname(workflow.file));
   if (RELEASE_OR_DEPLOY_NAME_RE.test(baseName)) {
     return true;
   }
@@ -9005,7 +9158,7 @@ function isReleaseOrDeployWorkflow(workflow) {
   return false;
 }
 function isDocsOrMetadataWorkflow(workflow) {
-  const baseName = path4.basename(workflow.file, path4.extname(workflow.file));
+  const baseName = path5.basename(workflow.file, path5.extname(workflow.file));
   if (DOCS_OR_META_WORKFLOW_RE.test(baseName)) {
     return true;
   }
@@ -9161,11 +9314,11 @@ var cb001MissingConcurrency = {
   defaultSeverity: "warning",
   description: "Detects push and pull_request workflows missing a concurrency group with cancel-in-progress enabled.",
   check(workflow, _config) {
-    if (workflow.jobs.length === 0) {
+    if (workflow.jobs.length === 0 || isCopilotSetupWorkflow(workflow)) {
       return [];
     }
     const push = workflow.on["push"];
-    const hasPrTrigger = Boolean(workflow.on["pull_request"] || workflow.on["pull_request_target"]);
+    const hasPrTrigger = isCodeSyncPullRequestTrigger(workflow.on["pull_request"]) || isCodeSyncPullRequestTrigger(workflow.on["pull_request_target"]);
     const hasBranchPush = Boolean(push && !isTagOnlyPush(push));
     if (!hasPrTrigger && !hasBranchPush) {
       return [];
@@ -9212,9 +9365,12 @@ var cb003DuplicateTriggers = {
   defaultSeverity: "error",
   description: "Detects workflows configured with both unfiltered push and pull_request triggers that run CI twice per PR commit.",
   check(workflow, _config) {
+    if (isCopilotSetupWorkflow(workflow)) {
+      return [];
+    }
     const push = workflow.on["push"];
     const pr = workflow.on["pull_request"] ?? workflow.on["pull_request_target"];
-    if (!push || !pr) {
+    if (!push || !pr || !isCodeSyncPullRequestTrigger(pr)) {
       return [];
     }
     if (isTagOnlyPush(push)) {
@@ -9258,7 +9414,7 @@ var cb004MissingPathFilters = {
   defaultSeverity: "info",
   description: "Detects push and pull_request test/build workflows without paths or paths-ignore filters so docs-only edits trigger full CI.",
   check(workflow, _config) {
-    if (workflow.jobs.length === 0) {
+    if (workflow.jobs.length === 0 || isCopilotSetupWorkflow(workflow)) {
       return [];
     }
     const relevantTriggers = [];
@@ -9266,16 +9422,16 @@ var cb004MissingPathFilters = {
     if (push && !isTagOnlyPush(push)) {
       relevantTriggers.push(push);
     }
-    if (workflow.on["pull_request"]) {
+    if (isCodeSyncPullRequestTrigger(workflow.on["pull_request"])) {
       relevantTriggers.push(workflow.on["pull_request"]);
     }
-    if (workflow.on["pull_request_target"]) {
+    if (isCodeSyncPullRequestTrigger(workflow.on["pull_request_target"])) {
       relevantTriggers.push(workflow.on["pull_request_target"]);
     }
     if (relevantTriggers.length === 0) {
       return [];
     }
-    if (isReleaseOrDeployWorkflow(workflow) || isDocsOrMetadataWorkflow(workflow)) {
+    if (isReleaseOrDeployWorkflow(workflow) || isDocsOrMetadataWorkflow(workflow) || isApiMetadataOnlyWorkflow(workflow)) {
       return [];
     }
     if (hasPathFilterAction(workflow)) {
@@ -9524,11 +9680,11 @@ function runStaticRules(workflows, config = DEFAULT_CONFIG, targetPath) {
   };
 }
 function isInsideBaseDir(baseDir, targetPath) {
-  const rel = path5.relative(baseDir, targetPath);
-  return rel.length > 0 && rel !== ".." && !rel.startsWith(`..${path5.sep}`) && !rel.startsWith("../") && !path5.isAbsolute(rel);
+  const rel = path6.relative(baseDir, targetPath);
+  return rel.length > 0 && rel !== ".." && !rel.startsWith(`..${path6.sep}`) && !rel.startsWith("../") && !path6.isAbsolute(rel);
 }
 async function resolveRootDirForTarget(targetPath) {
-  const resolvedTarget = path5.resolve(targetPath);
+  const resolvedTarget = path6.resolve(targetPath);
   const info = await stat3(resolvedTarget);
   const cwd = process.cwd();
   if (info.isDirectory()) {
@@ -9537,24 +9693,24 @@ async function resolveRootDirForTarget(targetPath) {
     }
     const posixDir = resolvedTarget.replace(/\\/g, "/").replace(/\/+$/, "");
     if (posixDir.endsWith("/.github/workflows")) {
-      return path5.resolve(resolvedTarget, "..", "..");
+      return path6.resolve(resolvedTarget, "..", "..");
     }
     return resolvedTarget;
   }
   if (isInsideBaseDir(cwd, resolvedTarget)) {
     return cwd;
   }
-  const parentDir = path5.dirname(resolvedTarget);
+  const parentDir = path6.dirname(resolvedTarget);
   const posixParent = parentDir.replace(/\\/g, "/").replace(/\/+$/, "");
   if (posixParent.endsWith("/.github/workflows")) {
-    return path5.resolve(parentDir, "..", "..");
+    return path6.resolve(parentDir, "..", "..");
   }
   return parentDir;
 }
 async function analyzeTarget(targetPath, config) {
   const resolvedConfig = config ?? await loadConfig(targetPath);
   const files = await discoverWorkflowFiles(targetPath, resolvedConfig.ignorePaths);
-  const rootDir = files.length > 0 ? await resolveRootDirForTarget(targetPath) : path5.resolve(targetPath);
+  const rootDir = files.length > 0 ? await resolveRootDirForTarget(targetPath) : path6.resolve(targetPath);
   const workflows = await Promise.all(
     files.map((filePath) => parseWorkflowFile(filePath, rootDir))
   );
@@ -9976,7 +10132,7 @@ var PER_PAGE = 100;
 var MAX_RUN_PAGES = 10;
 var MAX_JOB_PAGES_PER_RUN = 5;
 var DEFAULT_JOB_CONCURRENCY = 5;
-var USER_AGENT = "ci-burn/1.0.0";
+var USER_AGENT = "ci-burn/1.0.1";
 var GITHUB_API_VERSION = "2022-11-28";
 var GitHubApiError = class extends Error {
   code;
@@ -10393,7 +10549,7 @@ async function runLiveProfile(options, deps) {
 }
 
 // src/reporters/terminal.ts
-var CI_BURN_VERSION = "1.0.0";
+var CI_BURN_VERSION = "1.0.1";
 var SEVERITY_SORT_ORDER = {
   error: 0,
   warning: 1,
@@ -10982,7 +11138,7 @@ function formatJsonReport(input, options = {}) {
 }
 
 // src/reporters/sarif.ts
-import path6 from "node:path";
+import path7 from "node:path";
 var SARIF_SCHEMA_URI = "https://json.schemastore.org/sarif-2.1.0.json";
 var SARIF_VERSION = "2.1.0";
 var TOOL_INFORMATION_URI = "https://github.com/haiderfaraj162-lgtm/ci-burn";
@@ -11002,10 +11158,10 @@ function toRelativePosixUri(filePath, baseDir = process.cwd()) {
     return "workflow.yml";
   }
   const isWinAbs = /^[a-zA-Z]:[\\/]/.test(trimmed);
-  const isAbs = isWinAbs || path6.isAbsolute(trimmed);
+  const isAbs = isWinAbs || path7.isAbsolute(trimmed);
   let candidate = trimmed;
   if (isAbs) {
-    const pathImpl = isWinAbs ? path6.win32 : path6;
+    const pathImpl = isWinAbs ? path7.win32 : path7;
     const rel = pathImpl.relative(baseDir, trimmed);
     const escapesBase = rel === ".." || rel.startsWith("../") || rel.startsWith("..\\");
     if (rel.length > 0 && !escapesBase && !pathImpl.isAbsolute(rel)) {
@@ -11392,7 +11548,7 @@ function formatMarkdownReport(input, options = {}) {
 // src/cli.ts
 import { realpathSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import path7 from "node:path";
+import path8 from "node:path";
 import { fileURLToPath } from "node:url";
 var CliUsageError = class extends Error {
   constructor(message) {
@@ -11653,8 +11809,8 @@ async function emitOutput(content, outputPath, cwd, stdout) {
   const withNewline = content.endsWith("\n") ? content : `${content}
 `;
   if (outputPath) {
-    const resolvedOut = path7.resolve(cwd, outputPath);
-    await mkdir(path7.dirname(resolvedOut), { recursive: true });
+    const resolvedOut = path8.resolve(cwd, outputPath);
+    await mkdir(path8.dirname(resolvedOut), { recursive: true });
     await writeFile(resolvedOut, withNewline, "utf8");
     return;
   }
@@ -11729,9 +11885,9 @@ async function runCli(argv, io = {}) {
     return 2;
   }
   try {
-    const effectiveTarget = io.cwd && !path7.isAbsolute(args.targetPath) ? path7.resolve(io.cwd, args.targetPath) : args.targetPath;
+    const effectiveTarget = io.cwd && !path8.isAbsolute(args.targetPath) ? path8.resolve(io.cwd, args.targetPath) : args.targetPath;
     const configTarget = runStatic ? effectiveTarget : cwd;
-    const resolvedConfigPath = args.configPath && io.cwd && !path7.isAbsolute(args.configPath) ? path7.resolve(io.cwd, args.configPath) : args.configPath;
+    const resolvedConfigPath = args.configPath && io.cwd && !path8.isAbsolute(args.configPath) ? path8.resolve(io.cwd, args.configPath) : args.configPath;
     const baseConfig = await loadConfigFn(configTarget, resolvedConfigPath);
     const config = mergeConfig(baseConfig, {
       ...args.disabledRules.length > 0 ? { disabledRules: args.disabledRules } : {},
@@ -11837,11 +11993,11 @@ function isDirectExecution() {
   }
   const normalize = (p) => process.platform === "win32" ? p.toLowerCase() : p;
   try {
-    const entryReal = realpathSync(path7.resolve(entry));
+    const entryReal = realpathSync(path8.resolve(entry));
     const selfReal = realpathSync(fileURLToPath(import.meta.url));
     return normalize(entryReal) === normalize(selfReal);
   } catch {
-    return normalize(path7.resolve(entry)) === normalize(fileURLToPath(import.meta.url));
+    return normalize(path8.resolve(entry)) === normalize(fileURLToPath(import.meta.url));
   }
 }
 if (isDirectExecution()) {

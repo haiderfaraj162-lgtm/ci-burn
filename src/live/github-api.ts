@@ -20,7 +20,7 @@ const PER_PAGE = 100;
 const MAX_RUN_PAGES = 10;
 const MAX_JOB_PAGES_PER_RUN = 5;
 const DEFAULT_JOB_CONCURRENCY = 5;
-const USER_AGENT = 'ci-burn/1.0.0';
+const USER_AGENT = 'ci-burn/1.0.1';
 const GITHUB_API_VERSION = '2022-11-28';
 
 /**

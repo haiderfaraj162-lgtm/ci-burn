@@ -21,7 +21,7 @@ export interface JsonReportOptions {
   includeWorkflows?: boolean;
   /** Include raw per-job samples inside live JSON output if present (default: false). */
   includeSamples?: boolean;
-  /** Override version field (default: `1.0.0`). */
+  /** Override version field (default: `1.0.1`). */
   version?: string;
 }
 

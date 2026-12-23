@@ -24,6 +24,116 @@ const RUST_CACHE_ACTIONS = [
 const CARGO_RUN_RE =
   /(?:^|[\s;&|(])cargo\s+(?:build|test|check|clippy|run|bench|nextest|install|doc|package|publish|fetch)\b/m;
 
+const CARGO_PREBUILT_ARCHIVE_RE = /\bcargo\s+nextest\b[\s\S]*--archive-file\b|--archive-file\b[\s\S]*\bcargo\s+nextest\b/;
+
+const NODE_DEP_INSTALL_OR_BUILD_RE =
+  /\b(?:npm\s+(?:ci|install|i)(?!\s+(?:-g|--global))|pnpm\s+(?:install|i|dlx|run|test|build|exec)|yarn(?:\s|$)|bun\s+(?:install|i)|corepack)\b/i;
+
+const PYTHON_DEP_INSTALL_RE =
+  /\b(?:pip3?\s+install|pipenv\s+install|poetry\s+install|pdm\s+install|hatch\b|flit\b|uv\s+(?:sync|pip|run|tool)|tox\b|nox\b|pytest\b|mypy\b|pre-commit\b|prek\b)\b/i;
+
+function isExplicitlyDisabled(value: unknown): boolean {
+  if (value === false) return true;
+  if (typeof value === 'string') {
+    return value.trim().toLowerCase() === 'false';
+  }
+  return false;
+}
+
+function jobHasCachedPnpmSetup(job: ParsedJob): boolean {
+  return job.steps.some((step) => {
+    const base = getActionBaseName(step.uses);
+    return (
+      (base === 'pnpm/action-setup' || base === 'pnpm/setup') &&
+      isTruthyWithOption(step.with['cache'])
+    );
+  });
+}
+
+function jobInstallsNodeDependencies(job: ParsedJob): boolean {
+  const nonSetupSteps = job.steps.filter((s) => {
+    const base = getActionBaseName(s.uses);
+    return base !== 'actions/checkout' && base !== 'actions/setup-node';
+  });
+  // Keep flagging minimal synthetic jobs that contain only setup-node
+  if (nonSetupSteps.length === 0) return true;
+
+  for (const step of nonSetupSteps) {
+    const base = getActionBaseName(step.uses);
+    if (base === 'pnpm/action-setup' || base === 'pnpm/setup') {
+      if (isTruthyWithOption(step.with['run_install'])) return true;
+    }
+    if (step.run && NODE_DEP_INSTALL_OR_BUILD_RE.test(step.run)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function jobInstallsPythonDependencies(job: ParsedJob): boolean {
+  const nonSetupSteps = job.steps.filter((s) => {
+    const base = getActionBaseName(s.uses);
+    return base !== 'actions/checkout' && base !== 'actions/setup-python';
+  });
+  // Keep flagging minimal synthetic jobs that contain only setup-python
+  if (nonSetupSteps.length === 0) return true;
+
+  for (const step of nonSetupSteps) {
+    if (step.run && PYTHON_DEP_INSTALL_RE.test(step.run)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function extractActionMajorVersion(
+  step: ParsedStep,
+  rawText: string,
+): number | undefined {
+  const ref = step.uses?.split('@')[1]?.trim();
+  if (ref) {
+    const tagMatch = ref.match(/^v(\d+)(?:\.|$)/i);
+    if (tagMatch) {
+      return Number.parseInt(tagMatch[1], 10);
+    }
+  }
+  // Check trailing version comment for SHA-pinned actions (e.g. `# v7.1.0` or `# actions/setup-go@v3`)
+  const lineNum = step.usesLoc?.line ?? step.loc.line;
+  const line = rawText.split(/\r?\n/)[lineNum - 1] ?? '';
+  const commentMatch = line.match(/#.*?(?:@|\b)v(\d+)(?:\.\d+)*\b/i);
+  if (commentMatch) {
+    return Number.parseInt(commentMatch[1], 10);
+  }
+  return undefined;
+}
+
+function jobHasRustCache(job: ParsedJob): boolean {
+  return job.steps.some((step) => {
+    const base = getActionBaseName(step.uses);
+    if (RUST_CACHE_ACTIONS.includes(base)) {
+      return true;
+    }
+    // `moonrepo/setup-rust` enables Cargo caching by default unless `cache: false`
+    if (base === 'moonrepo/setup-rust' && !isExplicitlyDisabled(step.with['cache'])) {
+      return true;
+    }
+    // Local composite actions dedicated to Rust setup/caching (e.g. `./.github/actions/rust-lint-setup`)
+    if (base.startsWith('./') && /\b(?:rust|cargo|cache)\b/i.test(base.replace(/[-_/]/g, ' '))) {
+      return true;
+    }
+    return false;
+  });
+}
+
+function jobHasEarlierFrozenYarnInstall(job: ParsedJob, beforeIndex: number): boolean {
+  return job.steps.some(
+    (s) =>
+      s.index < beforeIndex &&
+      typeof s.run === 'string' &&
+      /\byarn\b[^\n]*(?:--immutable|--frozen-lockfile)\b/.test(s.run),
+  );
+}
+
 function getActionBaseName(uses?: string): string {
   if (!uses) return '';
   return uses.split('@')[0].trim().toLowerCase();
@@ -117,19 +227,23 @@ function findUnpinnedInstallCommand(
     if (npmMatch) {
       const args = npmMatch[1] ?? '';
       // Ignore global tool installs (`npm install -g ...`, `npm i --global ...`, `--location=global`)
-      if (/(?:^|\s)(-g|--global|--location=global)(?:\s|$)/.test(args)) {
+      // and ad-hoc `--no-save` script installs.
+      if (/(?:^|\s)(-g|--global|--location=global|--no-save)(?:\s|$)/.test(args)) {
         continue;
       }
       return { tool: 'npm', command: cmd };
     }
 
-    // Match `yarn install` (without `--frozen-lockfile` or `--immutable`)
+    // Match `yarn install` (without `--frozen-lockfile`, `--immutable`, or explicit `--no-immutable`)
     const yarnInstallMatch = cmd.match(
       /^(?:\(\s*)?(?:(?:[A-Za-z_][A-Za-z0-9_]*=\S+|env|sudo|time)\s+)*yarn\s+install(?:\s+(.*))?$/,
     );
     if (yarnInstallMatch) {
       const args = yarnInstallMatch[1] ?? '';
-      if (/(?:^|\s)(--frozen-lockfile|--immutable)(?:\s|$)/.test(args)) {
+      if (/(?:^|\s)(--frozen-lockfile|--immutable|--no-immutable)(?:\s|$)/.test(args)) {
+        continue;
+      }
+      if (commands.some((c) => /\byarn\s+dedupe\s+--check\b/.test(c))) {
         continue;
       }
       return { tool: 'yarn', command: cmd };
@@ -141,12 +255,17 @@ function findUnpinnedInstallCommand(
     );
     if (bareYarnMatch) {
       const args = (bareYarnMatch[1] ?? '').trim();
+      if (commands.some((c) => /\byarn\s+dedupe\s+--check\b/.test(c))) {
+        continue;
+      }
       if (args.length === 0) {
         return { tool: 'yarn', command: cmd };
       }
       const tokens = args.split(/\s+/);
       const onlyFlags = tokens.every((t) => t.startsWith('-'));
-      const hasLockFlag = tokens.some((t) => t === '--frozen-lockfile' || t === '--immutable');
+      const hasLockFlag = tokens.some(
+        (t) => t === '--frozen-lockfile' || t === '--immutable' || t === '--no-immutable',
+      );
       if (onlyFlags && !hasLockFlag) {
         return { tool: 'yarn', command: cmd };
       }
@@ -170,19 +289,28 @@ export const cb005UncachedNode: Rule = {
     const diagnostics: Diagnostic[] = [];
 
     for (const job of workflow.jobs) {
-      if (job.uses || jobHasGenericCache(job)) {
+      if (job.uses || jobHasGenericCache(job) || jobHasCachedPnpmSetup(job)) {
+        continue;
+      }
+      if (!jobInstallsNodeDependencies(job)) {
         continue;
       }
 
       const pkgManager = detectNodePackageManager(job);
+      let reportedForJob = false;
 
       for (const step of job.steps) {
         if (getActionBaseName(step.uses) !== 'actions/setup-node') {
           continue;
         }
         if (isTruthyWithOption(step.with['cache'])) {
+          reportedForJob = true;
           continue;
         }
+        if (reportedForJob) {
+          continue;
+        }
+        reportedForJob = true;
 
         const loc = step.usesLoc ?? step.loc;
         const nodeVersion =
@@ -232,18 +360,17 @@ export const cb006UncachedPython: Rule = {
         continue;
       }
 
-      const hasCachedUv = job.steps.some(
-        (s) =>
-          getActionBaseName(s.uses) === 'astral-sh/setup-uv' &&
-          isEnabledTrueOption(s.with['enable-cache']),
+      const hasUvStep = job.steps.some(
+        (s) => getActionBaseName(s.uses) === 'astral-sh/setup-uv',
       );
       const pythonManager = detectPythonCacheManager(job);
+      const installsPythonDeps = jobInstallsPythonDependencies(job);
 
       for (const step of job.steps) {
         const base = getActionBaseName(step.uses);
 
         if (base === 'actions/setup-python') {
-          if (isTruthyWithOption(step.with['cache']) || hasCachedUv) {
+          if (isTruthyWithOption(step.with['cache']) || hasUvStep || !installsPythonDeps) {
             continue;
           }
 
@@ -271,7 +398,13 @@ export const cb006UncachedPython: Rule = {
             ].join('\n'),
           });
         } else if (base === 'astral-sh/setup-uv') {
-          if (isEnabledTrueOption(step.with['enable-cache'])) {
+          // `astral-sh/setup-uv` enables caching automatically when `cache-dependency-glob` is set
+          // unless `enable-cache: false` explicitly disables it.
+          const uvCacheEnabled =
+            isEnabledTrueOption(step.with['enable-cache']) ||
+            (!isExplicitlyDisabled(step.with['enable-cache']) &&
+              isTruthyWithOption(step.with['cache-dependency-glob']));
+          if (uvCacheEnabled) {
             continue;
           }
 
@@ -320,19 +453,22 @@ export const cb007UncachedBuildToolchains: Rule = {
       if (job.uses) continue;
 
       const hasGenericCache = jobHasGenericCache(job);
-      const hasRustCache = job.steps.some((s) =>
-        RUST_CACHE_ACTIONS.includes(getActionBaseName(s.uses)),
-      );
+      const hasRustCache = jobHasRustCache(job);
       let reportedRustForJob = false;
 
       for (const step of job.steps) {
         const base = getActionBaseName(step.uses);
 
-        // 1. Go (`actions/setup-go`)
+        // 1. Go (`actions/setup-go` — v4+ defaults `cache: true`; flag explicit `cache: false` or v1-v3 without cache)
         if (base === 'actions/setup-go' && !hasGenericCache) {
+          const explicitlyDisabled = isExplicitlyDisabled(step.with['cache']);
+          const majorVersion = extractActionMajorVersion(step, workflow.rawText);
+          const defaultsToCached = majorVersion !== undefined && majorVersion >= 4;
           const hasGoCache =
-            isEnabledTrueOption(step.with['cache']) ||
-            isTruthyWithOption(step.with['cache-dependency-path']);
+            !explicitlyDisabled &&
+            (isEnabledTrueOption(step.with['cache']) ||
+              isTruthyWithOption(step.with['cache-dependency-path']) ||
+              defaultsToCached);
 
           if (!hasGoCache) {
             const loc = step.usesLoc ?? step.loc;
@@ -348,8 +484,10 @@ export const cb007UncachedBuildToolchains: Rule = {
               column: loc.column,
               endLine: loc.endLine,
               jobId: job.id,
-              message: `Job "${job.id}" uses actions/setup-go without explicit caching.`,
-              why: 'Explicitly enabling Go module and build caching prevents cold module downloads and recompilation on every run.',
+              message: explicitlyDisabled
+                ? `Job "${job.id}" disables Go caching (cache: false) on actions/setup-go.`
+                : `Job "${job.id}" uses actions/setup-go without caching enabled.`,
+              why: 'Enabling Go module and build caching prevents cold module downloads and recompilation on every run.',
               estimatedSavings: '20–90s per run',
               fixYaml: [
                 '- uses: actions/setup-go@v5',
@@ -398,11 +536,13 @@ export const cb007UncachedBuildToolchains: Rule = {
           continue;
         }
 
-        // 3. Rust (`cargo` run steps or `actions-rs/cargo`)
+        // 3. Rust (`cargo` run steps or `actions-rs/cargo`, excluding prebuilt `--archive-file` runs)
         if (!hasRustCache && !reportedRustForJob) {
           const isCargoStep =
             base === 'actions-rs/cargo' ||
-            (typeof step.run === 'string' && CARGO_RUN_RE.test(step.run));
+            (typeof step.run === 'string' &&
+              CARGO_RUN_RE.test(step.run) &&
+              !CARGO_PREBUILT_ARCHIVE_RE.test(step.run));
 
           if (isCargoStep) {
             reportedRustForJob = true;
@@ -450,6 +590,9 @@ export const cb013UnpinnedPackageInstall: Rule = {
       for (const step of job.steps) {
         const match = findUnpinnedInstallCommand(step);
         if (!match) continue;
+        if (match.tool === 'yarn' && jobHasEarlierFrozenYarnInstall(job, step.index)) {
+          continue;
+        }
 
         const loc = step.runLoc ?? step.loc;
 

@@ -416,15 +416,23 @@ jobs:
 });
 
 describe('CB007: Uncached Go, Rust, or Docker build steps', () => {
-  it('triggers on uncached setup-go, cargo runs, and docker/build-push-action', () => {
+  it('triggers on uncached setup-go (v3 or cache: false), cargo runs, and docker/build-push-action', () => {
     const yaml = `on: push
 jobs:
   go-job:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/setup-go@v3
+        with:
+          go-version: '1.23'
+      - run: go test ./...
+  go-disabled:
+    runs-on: ubuntu-latest
+    steps:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.23'
+          cache: false
       - run: go test ./...
   rust-job:
     runs-on: ubuntu-latest
@@ -439,14 +447,16 @@ jobs:
           context: .
 `;
     const diags = checkSingleRule('CB007', yaml);
-    expect(diags).toHaveLength(3);
+    expect(diags).toHaveLength(4);
     expect(diags[0]).toMatchObject({ jobId: 'go-job', line: 6 });
     expect(diags[0].fixYaml).toContain('cache: true');
-    expect(diags[1]).toMatchObject({ jobId: 'rust-job', line: 13 });
-    expect(diags[1].fixYaml).toContain('Swatinem/rust-cache');
-    expect(diags[2]).toMatchObject({ jobId: 'docker-job', line: 18 });
-    expect(diags[2].fixYaml).toContain('cache-from: type=gha');
-    expect(diags[2].fixYaml).toContain('cache-to: type=gha,mode=max');
+    expect(diags[1]).toMatchObject({ jobId: 'go-disabled', line: 13 });
+    expect(diags[1].message).toContain('cache: false');
+    expect(diags[2]).toMatchObject({ jobId: 'rust-job', line: 21 });
+    expect(diags[2].fixYaml).toContain('Swatinem/rust-cache');
+    expect(diags[3]).toMatchObject({ jobId: 'docker-job', line: 26 });
+    expect(diags[3].fixYaml).toContain('cache-from: type=gha');
+    expect(diags[3].fixYaml).toContain('cache-to: type=gha,mode=max');
   });
 
   it('skips properly cached Go, Rust, and Docker builds', () => {
@@ -1201,5 +1211,263 @@ jobs:
     expect(extDirReport.diagnostics.every((d) => d.file === '.github/workflows/sample.yml')).toBe(
       true,
     );
+  });
+});
+
+describe('Real-world OSS false-positive regressions', () => {
+  it('CB001/CB003/CB004 skip lifecycle-only PR triggers, API-only PR metadata workflows, backports, and copilot-setup-steps', () => {
+    const closedPrWf = `name: Close linked issues
+on:
+  pull_request_target:
+    types: [closed]
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: console.log('ok')
+`;
+    expect(checkSingleRule('CB001', closedPrWf)).toEqual([]);
+    expect(checkSingleRule('CB004', closedPrWf)).toEqual([]);
+
+    const semanticPrWf = `name: Semantic Pull Request
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+jobs:
+  title:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: amannn/action-semantic-pull-request@v5
+`;
+    expect(checkSingleRule('CB004', semanticPrWf, '.github/workflows/semantic-pull-request.yml')).toEqual([]);
+
+    const copilotSetupWf = `on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/copilot-setup-steps.yml]
+  pull_request:
+    paths: [.github/workflows/copilot-setup-steps.yml]
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+`;
+    expect(checkSingleRule('CB001', copilotSetupWf, '.github/workflows/copilot-setup-steps.yml')).toEqual([]);
+    expect(checkSingleRule('CB003', copilotSetupWf, '.github/workflows/copilot-setup-steps.yml')).toEqual([]);
+    expect(checkSingleRule('CB004', copilotSetupWf, '.github/workflows/copilot-setup-steps.yml')).toEqual([]);
+
+    const backportWf = `name: backport
+on:
+  push:
+    branches: [main]
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+`;
+    expect(checkSingleRule('CB001', backportWf, '.github/workflows/backport.yml')).toEqual([]);
+    expect(checkSingleRule('CB004', backportWf, '.github/workflows/backport.yml')).toEqual([]);
+  });
+
+  it('CB005 skips pnpm/action-setup cache: true and standalone node script jobs without installs', () => {
+    const pnpmCached = `on: pull_request
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+          run_install: true
+      - run: pnpm test
+`;
+    const standaloneScript = `on: push
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: node scripts/version-check.ts
+`;
+    expect(checkSingleRule('CB005', pnpmCached)).toEqual([]);
+    expect(checkSingleRule('CB005', standaloneScript)).toEqual([]);
+  });
+
+  it('CB006 recognizes setup-uv cache-dependency-glob and skips stdlib-only setup-python jobs', () => {
+    const uvGlob = `on: pull_request
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v5
+        with:
+          cache-dependency-glob: |
+            pyproject.toml
+            uv.lock
+      - run: uv sync --locked
+`;
+    const stdlibOnly = `on: push
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python scripts/transform_readme.py
+`;
+    expect(checkSingleRule('CB006', uvGlob)).toEqual([]);
+    expect(checkSingleRule('CB006', stdlibOnly)).toEqual([]);
+  });
+
+  it('CB007 respects setup-go v4+ default cache, moonrepo/setup-rust, and prebuilt nextest --archive-file runs', () => {
+    const modernCached = `on: pull_request
+jobs:
+  go-default-v5:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+  rust-moonrepo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: moonrepo/setup-rust@v1
+        with:
+          cache-base: main
+      - run: cargo nextest run --workspace
+  rust-prebuilt-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: cargo nextest run --archive-file test.tar.zst
+`;
+    expect(checkSingleRule('CB007', modernCached)).toEqual([]);
+  });
+
+  it('CB009 skips non-PR release binary build matrices', () => {
+    const releaseBinaries = `name: Release
+on:
+  push:
+    tags: ['v*']
+jobs:
+  build-binaries:
+    runs-on: \${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-14, windows-latest]
+        arch: [x64, arm64]
+    steps:
+      - run: cargo build --release
+`;
+    expect(checkSingleRule('CB009', releaseBinaries, '.github/workflows/release.yml')).toEqual([]);
+  });
+
+  it('CB010 does not group mutually exclusive conditional jobs or distinct write-permission jobs', () => {
+    const mutuallyExclusive = `on:
+  issues:
+    types: [labeled]
+jobs:
+  label-a:
+    runs-on: ubuntu-slim
+    if: github.event.label.name == 'a'
+    steps:
+      - run: echo a
+  label-b:
+    runs-on: ubuntu-slim
+    if: github.event.label.name == 'b'
+    steps:
+      - run: echo b
+  label-c:
+    runs-on: ubuntu-slim
+    if: github.event.label.name == 'c'
+    steps:
+      - run: echo c
+`;
+    const distinctPerms = `on:
+  schedule:
+    - cron: '0 3 * * *'
+jobs:
+  clean-issues:
+    runs-on: ubuntu-slim
+    permissions:
+      issues: write
+    steps:
+      - run: echo issues
+  clean-prs:
+    runs-on: ubuntu-slim
+    permissions:
+      pull-requests: write
+    steps:
+      - run: echo prs
+  clean-discussions:
+    runs-on: ubuntu-slim
+    permissions:
+      discussions: write
+    steps:
+      - run: echo discussions
+`;
+    expect(checkSingleRule('CB010', mutuallyExclusive)).toEqual([]);
+    expect(checkSingleRule('CB010', distinctPerms)).toEqual([]);
+  });
+
+  it('CB011 skips fetch-depth: 0 when job diffs PR base SHA or runs pre-commit/prek --from-ref', () => {
+    const diffJobs = `on: pull_request
+jobs:
+  pre-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: uv run prek run --from-ref origin/$GITHUB_BASE_REF --to-ref HEAD
+  blob-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          BASE_SHA: \${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check_blob_size.py --base "$BASE_SHA"
+`;
+    expect(checkSingleRule('CB011', diffJobs)).toEqual([]);
+  });
+
+  it('CB013 ignores yarn --no-immutable, yarn dedupe --check, earlier yarn --immutable, and npm install --no-save', () => {
+    const safeYarnAndScript = `on: pull_request
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - run: yarn --immutable
+      - run: |
+          yarn
+          yarn dedupe --check
+      - run: yarn --no-immutable
+      - run: npm install --no-save
+`;
+    expect(checkSingleRule('CB013', safeYarnAndScript)).toEqual([]);
   });
 });

@@ -28,7 +28,7 @@
     <circle cx="24" cy="21" r="6" fill="#ff5f56"/>
     <circle cx="44" cy="21" r="6" fill="#ffbd2e"/>
     <circle cx="64" cy="21" r="6" fill="#27c93f"/>
-    <text x="460" y="26" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600">ci-burn v1.0.0 &#x2014; GitHub Actions Cost &amp; 60s Round-Up Profiler</text>
+    <text x="460" y="26" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600">ci-burn v1.0.1 &#x2014; GitHub Actions Cost &amp; 60s Round-Up Profiler</text>
 
     <!-- Static Audit Section -->
     <text x="28" y="72" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">$</text>

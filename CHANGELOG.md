@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-23
+
+Real-world accuracy release based on auditing **274 production workflows across 20 popular OSS repositories** (0 parse errors, **173 false positives eliminated**: `924` -> `751` findings), plus GitHub Actions Marketplace polish and empirical benchmark report.
+
+### Fixed
+- **`CB001` / `CB003` / `CB004` (`src/rules/triggers.ts`):** Skip lifecycle-only PR triggers lacking `synchronize` (`types: [closed]` / `[labeled]`), pure API/metadata bots with no checkout/build steps, stateful backport/subtree workflows, `autofix`/`pre-commit` formatters, and GitHub's `copilot-setup-steps.yml`.
+- **`CB005` (`src/rules/caching.ts`):** Recognize `pnpm/action-setup` & `pnpm/setup` with `cache: true`, skip standalone `node` script/publish jobs without dependency installs, and cap to 1 diagnostic per job.
+- **`CB006` (`src/rules/caching.ts`):** Recognize `astral-sh/setup-uv` `cache-dependency-glob` as cached, avoid double-flagging paired `actions/setup-python` inside `uv` jobs, and skip stdlib-only helper jobs.
+- **`CB007` (`src/rules/caching.ts`):** Respect `actions/setup-go@v4+` default `cache: true` (still flagging explicit `cache: false` and `@v1`–`@v3`, including SHA-pinned version comments), recognize `moonrepo/setup-rust` and local Rust setup actions, and ignore prebuilt `cargo nextest --archive-file` runs.
+- **`CB009` (`src/rules/runners.ts`):** Skip non-PR release/beta/preview/canary binary-build matrices.
+- **`CB010` (`src/rules/efficiency.ts`):** Group lightweight micro-jobs by `(runner, normalized if, write-permission signature)` so mutually exclusive conditional jobs and least-privilege write-permission jobs are never grouped together.
+- **`CB011` (`src/rules/efficiency.ts`):** Recognize git diff/range checks (`git diff`, `base.sha`, `github.event.before`, `GITHUB_BASE_REF`, `--from-ref`, `pre-commit`, `autofix-ci/action`, `git-subtree-action`).
+- **`CB013` (`src/rules/caching.ts`):** Ignore explicit `yarn --no-immutable`, `yarn dedupe --check`, `yarn` after an earlier `--immutable`/`--frozen-lockfile` in the same job, and `npm install --no-save`.
+- **GitHub Actions Marketplace compliance (`action.yml`):** Replaced unsupported `branding.icon: 'flame'` with valid Feather icon `branding.icon: 'zap'` (`color: 'orange'`).
+
+### Added
+- **Self-contained GitHub-native bundle (`action-dist/`):** Zero-dependency `esbuild` bundles (`action-dist/index.mjs` and `action-dist/cli.mjs`) powering `<1s` zero-install GitHub Action runs, `npx --yes github:haiderfaraj162-lgtm/ci-burn`, and standalone `ci-burn.mjs` GitHub Release assets without requiring npmjs.org.
+- **2026 Real-World Benchmark (`docs/BENCHMARK_2026.md`):** Reproducible empirical audit of 20 popular OSS repos (274 workflow files, 0 parse errors) and summary table in `README.md`.
+- **Visual Assets:** Added `assets/demo.svg` terminal demo card and `assets/social-preview.png` (`1280x640`) GitHub social preview image.
+- **1-Click Launch Links:** Updated `docs/LAUNCH_PLAYBOOK.md` with pre-filled Show HN, Reddit, Marketplace, Settings, and Console.dev submission links plus verified 20-repo benchmark stats.
+
 ## [1.0.0] - 2026-12-22
 
 Initial public release of **`ci-burn`** — the zero-config GitHub Actions cost, 60-second round-up tax, and CI waste profiler.
@@ -47,5 +68,6 @@ Initial public release of **`ci-burn`** — the zero-config GitHub Actions cost,
 - Composite GitHub Action (`action.yml`) enabling drop-in `uses: haiderfaraj162-lgtm/ci-burn@v1` PR audits with configurable severity thresholds and SARIF/Markdown outputs.
 - TypeScript / ESM programmatic exports (`ci-burn`) built on a single runtime dependency (`yaml`).
 
-[Unreleased]: https://github.com/haiderfaraj162-lgtm/ci-burn/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/haiderfaraj162-lgtm/ci-burn/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/haiderfaraj162-lgtm/ci-burn/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/haiderfaraj162-lgtm/ci-burn/releases/tag/v1.0.0

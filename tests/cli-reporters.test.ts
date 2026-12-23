@@ -227,7 +227,7 @@ describe('Terminal Reporter', () => {
     const out = formatStaticTerminalReport(report, { color: false });
 
     expect(ANSI_ESCAPE_RE.test(out)).toBe(false);
-    expect(out).toContain('ci-burn v1.0.0');
+    expect(out).toContain('ci-burn v1.0.1');
     expect(out).toContain('68/100');
     expect(out).toContain('.github/workflows/ci.yml');
     expect(out).toContain('.github/workflows/ci.yml:1:1');
@@ -248,7 +248,7 @@ describe('Terminal Reporter', () => {
   it('emits ANSI escape codes when color is enabled', () => {
     const out = formatStaticTerminalReport(createMockStaticReport(), { color: true });
     expect(ANSI_ESCAPE_RE.test(out)).toBe(true);
-    expect(out).toContain('ci-burn v1.0.0');
+    expect(out).toContain('ci-burn v1.0.1');
   });
 
   it('respects NO_COLOR env var automatically', () => {
@@ -335,7 +335,7 @@ describe('JSON Reporter', () => {
 
     const parsed = JSON.parse(jsonA);
     expect(parsed.tool).toBe('ci-burn');
-    expect(parsed.version).toBe('1.0.0');
+    expect(parsed.version).toBe('1.0.1');
     expect(parsed.healthScore).toBe(68);
     expect(parsed.filesScanned).toBe(2);
     expect(parsed.summary.total).toBe(3);
@@ -431,7 +431,7 @@ describe('SARIF 2.1.0 Reporter', () => {
 
     const driver = sarif.runs[0].tool.driver;
     expect(driver.name).toBe('ci-burn');
-    expect(driver.version).toBe('1.0.0');
+    expect(driver.version).toBe('1.0.1');
     expect(driver.rules).toHaveLength(ALL_RULES.length);
     const ruleIds = driver.rules.map((r: { id: string }) => r.id);
     for (const id of ALL_RULE_IDS) {
@@ -585,7 +585,7 @@ describe('CLI Argument Parser & runCli', () => {
 
     const verCap = capture();
     expect(await runCli(['--version'], verCap.io)).toBe(0);
-    expect(verCap.out.trim()).toBe('ci-burn v1.0.0');
+    expect(verCap.out.trim()).toBe('ci-burn v1.0.1');
 
     const rulesCap = capture();
     expect(await runCli(['--rules', '--no-color'], rulesCap.io)).toBe(0);
@@ -753,7 +753,7 @@ describe('CLI Argument Parser & runCli', () => {
     );
     expect(bloatedErr).toBe('');
     expect(bloatedCode).toBe(1);
-    expect(bloatedOut).toContain('ci-burn v1.0.0');
+    expect(bloatedOut).toContain('ci-burn v1.0.1');
     expect(bloatedOut).toContain('bloated-ci.yml');
     expect(bloatedOut).toContain('Fix:');
 

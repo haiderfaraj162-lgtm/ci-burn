@@ -4,6 +4,20 @@
 
 ---
 
+## ⚡ 1-Click Launch & Publish Links
+
+| Action | 1-Click Link |
+| --- | --- |
+| **Publish to GitHub Marketplace** | [Edit Release `v1.0.1`](https://github.com/haiderfaraj162-lgtm/ci-burn/releases/edit/v1.0.1) *(check "Publish this Action to the GitHub Marketplace")* — or [`v1.0.0`](https://github.com/haiderfaraj162-lgtm/ci-burn/releases/edit/v1.0.0) |
+| **Upload `assets/social-preview.png`** (`1280x640`) | [Repository Settings](https://github.com/haiderfaraj162-lgtm/ci-burn/settings) *(scroll to Social preview -> Edit -> Upload)* |
+| **Submit Show HN** *(Tue–Thu morning US ET)* | [Pre-filled Show HN Submission](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fhaiderfaraj162-lgtm%2Fci-burn&t=Show%20HN%3A%20ci-burn%20-%20Find%20GitHub%20Actions%2060s%20round-up%20tax%20and%20YAML%20waste) |
+| **Post to `r/devops`** *(Day 2)* | [Pre-filled `r/devops` Draft](https://www.reddit.com/r/devops/submit?type=TEXT&title=Auditing%2020%20popular%20OSS%20repos%20for%20GitHub%20Actions%20waste%20%26%2060s%20round-up%20tax%20%28MIT%20CLI%29) |
+| **Post to `r/github`** *(Day 3)* | [Pre-filled `r/github` Draft](https://www.reddit.com/r/github/submit?type=TEXT&title=I%20built%20ci-burn%3A%20open-source%20GitHub%20Action%20%2B%20CLI%20that%20flags%20wasteful%20workflow%20YAML%20%28tested%20on%20274%20real%20workflows%29) |
+| **Post to `r/programming`** *(Day 4 — benchmark link)* | [Pre-filled `r/programming` Draft](https://www.reddit.com/r/programming/submit?url=https%3A%2F%2Fgithub.com%2Fhaiderfaraj162-lgtm%2Fci-burn%2Fblob%2Fmain%2Fdocs%2FBENCHMARK_2026.md&title=We%20audited%20274%20GitHub%20Actions%20workflows%20across%2020%20popular%20OSS%20repos%20%28and%20killed%20173%20false%20positives%29) |
+| **Pitch Console.dev** *(free newsletter)* | [Pre-filled `mailto:hello@console.dev`](mailto:hello@console.dev?subject=Tool%20submission%3A%20ci-burn%20-%20GitHub%20Actions%20cost%20%26%2060s%20round-up%20profiler&body=Hi%20Console%20team%2C%0A%0AI%27d%20like%20to%20submit%20ci-burn%20%28MIT%2C%20v1.0.1%29%20for%20consideration%3A%0Ahttps%3A%2F%2Fgithub.com%2Fhaiderfaraj162-lgtm%2Fci-burn%0A%0AIt%20complements%20actionlint%20%28syntax%29%20and%20zizmor%20%28security%29%20by%20checking%20GitHub%20Actions%20cost%2C%20CI%20speed%2C%20and%20the%2060-second%20per-job%20round-up%20tax.%0A%0A-%2015%20offline%20YAML%20rules%20%28CB001-CB015%29%2C%20SARIF%202.1.0%20%2B%20PR%20comment%20Action%20%28%3C1s%2C%20zero%20npm%20install%29%0A-%20Read-only%20--live%20profiler%20computing%20exact%2060s%20round-up%20tax%20using%202026%20runner%20rates%0A-%20Benchmarked%20on%20274%20real%20workflows%20across%2020%20popular%20OSS%20repos%20%280%20parse%20errors%29%0A%0ABest%2C%0AHaider) |
+
+---
+
 ## ملخص سريع / قائمة التنفيذ السريعة (Quick Arabic Checklist)
 
 خريطة الطريق المختصرة من النشر حتى التأهل لبرنامجي **OpenAI Codex for OSS** ثم **Claude for OSS**:
@@ -240,6 +254,14 @@ Stagger announcements across Week 1 so you can actually reply thoughtfully to ev
 > 1. **Static mode (`npx --yes github:haiderfaraj162-lgtm/ci-burn`):** 100% offline and zero-auth. Uses `yaml`'s AST/LineCounter (the only runtime dependency) to run 15 deterministic rules (`CB001`–`CB015`) with exact line/column numbers, copy-paste YAML fix snippets, inline `# ci-burn-ignore` directives, and Terminal/JSON/SARIF/Markdown output.
 > 2. **Live mode (`npx --yes github:haiderfaraj162-lgtm/ci-burn --live`):** Connects *only* to the official GitHub REST API using your local `GITHUB_TOKEN` or `gh auth token` (`actions:read` read-only). It pulls recent workflow runs/jobs and calculates actual seconds vs. billed minutes, exact 60s round-up tax %, superseded-run waste, rerun burn, and estimated monthly USD using 2026 GitHub runner rates. Nothing is ever sent to any third-party server.
 >
+> **Battle-tested on 274 real workflows (2026-12-23):** Before posting, I ran `ci-burn` read-only across 20 popular OSS repos (`vitejs/vite`, `fastapi/fastapi`, `pydantic/pydantic`, `openai/codex`, `anthropics/claude-code`, `astral-sh/ruff`, `oven-sh/bun`, `biomejs/biome`, `cli/cli`, `prettier/prettier`, etc.) — **0 parse errors**, eliminated **173 false positives** (`924` -> `751`), and found:
+> - **20/20 repos (100%)** had jobs missing `timeout-minutes` (`CB002`, 434 jobs — default 6h!)
+> - **18/20 (90%)** lacked `paths`/`paths-ignore` filters (`CB004`)
+> - **17/20 (85%)** lacked `concurrency: cancel-in-progress` (`CB001`)
+> - **9/20 (45%)** had uncached `setup-node` (`CB005`) or unguarded `>= 6`-leg matrices (`CB009`)
+> - **8/20 (40%)** omitted `retention-days` on `upload-artifact` (`CB012`, 120 calls defaulting to 90d)
+> Full report: https://github.com/haiderfaraj162-lgtm/ci-burn/blob/main/docs/BENCHMARK_2026.md
+>
 > **Tradeoffs / limitations in v1.0:**
 > - Static rules can't know every repo's intent (e.g., an intentional uncached matrix or required macOS job), so I built inline `# ci-burn-ignore` comments and `.ciburnrc.json` overrides from day one.
 > - Live mode caps recent run lookback to stay fast and avoid hitting GitHub API rate limits on huge monorepos.
@@ -268,6 +290,8 @@ Never cross-post identical promotional blurbs. Check each subreddit's current se
   > - **Static mode (`npx --yes github:haiderfaraj162-lgtm/ci-burn`):** Offline YAML AST check for 15 rules (`CB001`–`CB015`: concurrency, timeouts, duplicate triggers, missing `paths-ignore`, uncached Node/Python/uv/Go/Rust/Docker, macOS/Windows on OS-agnostic jobs, micro-job splits, `fetch-depth: 0`, artifact `retention-days`, etc.) with YAML fix snippets and SARIF output.
   > - **Live mode (`npx --yes github:haiderfaraj162-lgtm/ci-burn --live`):** Uses read-only `actions:read` (`gh auth token` / `GITHUB_TOKEN`) against GitHub's API to compute actual compute seconds vs. billed minutes, exact round-up tax %, superseded runs, and estimated monthly spend using 2026 runner rates.
   >
+  > I also benchmarked it read-only across **274 real workflows in 20 popular OSS repos** (Vite, FastAPI, Pydantic, Codex, Claude Code, Ruff, Bun, Biome, GitHub CLI, Prettier, etc.) — 0 parse errors, killed 173 false positives, and found **100%** missing `timeout-minutes` (434 jobs), **90%** missing `paths-ignore`, **85%** missing `concurrency: cancel-in-progress`, **45%** uncached `setup-node` / unguarded matrices, and **40%** omitting `retention-days` on artifacts (`CB012`, 120 calls). Full breakdown: https://github.com/haiderfaraj162-lgtm/ci-burn/blob/main/docs/BENCHMARK_2026.md
+  >
   > Repo: https://github.com/haiderfaraj162-lgtm/ci-burn
   >
   > Curious what other subtle GitHub Actions billing traps your teams have caught (Docker Buildx QEMU? uncached Playwright browsers? self-hosted spot sizing?) — trying to prioritize what rules to add next.
@@ -278,9 +302,11 @@ Never cross-post identical promotional blurbs. Check each subreddit's current se
 - **Body:**
   > If you maintain GitHub Actions workflows, you've probably seen PRs trigger double CI runs (`on: [push, pull_request]` without branch filters), old commits keep running after a force-push (missing `concurrency: cancel-in-progress`), or docs-only PRs run full test matrices.
   >
-  > I just published **`ci-burn` v1.0.0** (MIT) to catch 15 common cost & CI speed issues statically (no auth needed) and optionally profile real 60-second billing round-up waste via `--live` (read-only `actions:read`, stays 100% local between your machine and GitHub's API).
+  > I just published **`ci-burn` v1.0.1** (MIT) to catch 15 common cost & CI speed issues statically (no auth needed) and optionally profile real 60-second billing round-up waste via `--live` (read-only `actions:read`, stays 100% local between your machine and GitHub's API).
   >
-  > You can try it locally with `npx --yes github:haiderfaraj162-lgtm/ci-burn` or drop it into PRs via `uses: haiderfaraj162-lgtm/ci-burn@v1` (supports SARIF for GitHub Code Scanning and Markdown PR summaries).
+  > You can try it locally with `npx --yes github:haiderfaraj162-lgtm/ci-burn` or drop it into PRs via `uses: haiderfaraj162-lgtm/ci-burn@v1` (zero `npm install`, `<1s` startup, SARIF + sticky PR comment).
+  >
+  > We also tested it across 274 real workflows in 20 popular OSS repos (`0` parse errors, `173` false positives fixed): https://github.com/haiderfaraj162-lgtm/ci-burn/blob/main/docs/BENCHMARK_2026.md
   >
   > Repo: https://github.com/haiderfaraj162-lgtm/ci-burn — happy to fix any false positives you hit on your workflows!
 

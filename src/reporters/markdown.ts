@@ -18,7 +18,7 @@ import type {
 export const CI_BURN_MARKDOWN_MARKER = '<!-- ci-burn-report -->';
 
 export interface MarkdownReportOptions {
-  /** Override version string shown in footer (default: `1.0.0`). */
+  /** Override version string shown in footer (default: `1.0.1`). */
   version?: string;
 }
 

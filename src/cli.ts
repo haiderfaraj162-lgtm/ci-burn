@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Command-line interface for ci-burn (v1.0.0).
+ * Command-line interface for ci-burn (v1.0.1).
  *
  * Zero-dependency strict argument parser supporting static workflow analysis,
  * live GitHub Actions billing & 60-second round-up tax profiling (`--live`),

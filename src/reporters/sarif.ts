@@ -82,7 +82,7 @@ export interface SarifLog {
 export interface SarifReportOptions {
   /** Rule metadata list included in `tool.driver.rules` (default: `ALL_RULES`). */
   rules?: readonly Rule[];
-  /** Override version string (default: `1.0.0`). */
+  /** Override version string (default: `1.0.1`). */
   version?: string;
   /** Override tool documentation URL. */
   informationUri?: string;

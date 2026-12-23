@@ -2,7 +2,7 @@ name: 'ci-burn'
 description: 'Audit GitHub Actions workflows for cost waste, 60-second round-up tax, and CI latency issues'
 author: 'ci-burn Contributors'
 branding:
-  icon: 'flame'
+  icon: 'zap'
   color: 'orange'
 
 inputs:

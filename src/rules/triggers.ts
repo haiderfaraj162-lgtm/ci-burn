@@ -11,10 +11,12 @@ import { formatUsd, resolveRunnerRate } from '../pricing.js';
 import type { CiBurnConfig, Diagnostic, ParsedJob, ParsedTrigger, ParsedWorkflow, Rule } from '../types.js';
 
 const RELEASE_OR_DEPLOY_NAME_RE =
-  /(?:^|[-_.\s/])(release|deploy|deployment|publish|rollback|promote|cd|terraform|infra|migration|migrate)(?:$|[-_.\s.])/i;
+  /(?:^|[-_.\s/])(release|deploy|deployment|publish|rollback|promote|cd|terraform|infra|migration|migrate|backport|subtree)(?:$|[-_.\s.])/i;
 
 const DOCS_OR_META_WORKFLOW_RE =
-  /(?:^|[-_.\s/])(docs?|documentation|markdown|spell|spelling|links?|link-check|stale|labeler|label|triage|pr-title|commitlint|greetings?|welcome|lock|codeowners)(?:$|[-_.\s.])/i;
+  /(?:^|[-_.\s/])(docs?|documentation|markdown|spell|spelling|links?|link-check|stale|labeler|label|labels|triage|pr-title|pull[-_]?request[-_]?title|semantic[-_]?pr|semantic[-_]?pull[-_]?request|commitlint|greetings?|welcome|lock|codeowners|autofix|pre[-_]?commit|scorecard|dependency[-_]?review|cla|bot|ai[-_]?policy|conflict)(?:$|[-_.\s.])/i;
+
+const COPILOT_SETUP_FILE_RE = /^copilot-setup-steps\.ya?ml$/i;
 
 const PATH_FILTER_ACTIONS = [
   'dorny/paths-filter',
@@ -26,6 +28,43 @@ const PATH_FILTER_ACTIONS = [
 function getActionBaseName(uses?: string): string {
   if (!uses) return '';
   return uses.split('@')[0].trim().toLowerCase();
+}
+
+function isCopilotSetupWorkflow(workflow: ParsedWorkflow): boolean {
+  return COPILOT_SETUP_FILE_RE.test(path.basename(workflow.file));
+}
+
+/**
+ * Returns true when a `pull_request` / `pull_request_target` trigger runs on new code pushes
+ * (`synchronize`, which is included by default when `types:` is omitted).
+ * Lifecycle-only triggers (e.g. `types: [closed]`, `[labeled]`, `[opened]`) return false.
+ */
+function isCodeSyncPullRequestTrigger(trigger: ParsedTrigger | undefined): boolean {
+  if (!trigger) return false;
+  if (!Array.isArray(trigger.types) || trigger.types.length === 0) {
+    return true;
+  }
+  return trigger.types.some((t) => t.trim().toLowerCase() === 'synchronize');
+}
+
+/**
+ * Returns true when a workflow operates purely via GitHub API/action steps without checking out
+ * repository files, calling reusable workflows, or running shell build/test commands.
+ */
+function isApiMetadataOnlyWorkflow(workflow: ParsedWorkflow): boolean {
+  if (workflow.jobs.length === 0) return false;
+  for (const job of workflow.jobs) {
+    if (job.uses) return false;
+    for (const step of job.steps) {
+      if (getActionBaseName(step.uses) === 'actions/checkout') {
+        return false;
+      }
+      if (step.run && !/^\s*(?:gh\s+api|echo\b|:\s*$)/i.test(step.run.trim())) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function isTagOnlyPush(push: ParsedTrigger | undefined): boolean {
@@ -290,12 +329,14 @@ export const cb001MissingConcurrency: Rule = {
   description:
     'Detects push and pull_request workflows missing a concurrency group with cancel-in-progress enabled.',
   check(workflow: ParsedWorkflow, _config: CiBurnConfig): Diagnostic[] {
-    if (workflow.jobs.length === 0) {
+    if (workflow.jobs.length === 0 || isCopilotSetupWorkflow(workflow)) {
       return [];
     }
 
     const push = workflow.on['push'];
-    const hasPrTrigger = Boolean(workflow.on['pull_request'] || workflow.on['pull_request_target']);
+    const hasPrTrigger =
+      isCodeSyncPullRequestTrigger(workflow.on['pull_request']) ||
+      isCodeSyncPullRequestTrigger(workflow.on['pull_request_target']);
     const hasBranchPush = Boolean(push && !isTagOnlyPush(push));
 
     if (!hasPrTrigger && !hasBranchPush) {
@@ -360,10 +401,14 @@ export const cb003DuplicateTriggers: Rule = {
   description:
     'Detects workflows configured with both unfiltered push and pull_request triggers that run CI twice per PR commit.',
   check(workflow: ParsedWorkflow, _config: CiBurnConfig): Diagnostic[] {
+    if (isCopilotSetupWorkflow(workflow)) {
+      return [];
+    }
+
     const push = workflow.on['push'];
     const pr = workflow.on['pull_request'] ?? workflow.on['pull_request_target'];
 
-    if (!push || !pr) {
+    if (!push || !pr || !isCodeSyncPullRequestTrigger(pr)) {
       return [];
     }
 
@@ -424,7 +469,7 @@ export const cb004MissingPathFilters: Rule = {
   description:
     'Detects push and pull_request test/build workflows without paths or paths-ignore filters so docs-only edits trigger full CI.',
   check(workflow: ParsedWorkflow, _config: CiBurnConfig): Diagnostic[] {
-    if (workflow.jobs.length === 0) {
+    if (workflow.jobs.length === 0 || isCopilotSetupWorkflow(workflow)) {
       return [];
     }
 
@@ -433,10 +478,10 @@ export const cb004MissingPathFilters: Rule = {
     if (push && !isTagOnlyPush(push)) {
       relevantTriggers.push(push);
     }
-    if (workflow.on['pull_request']) {
+    if (isCodeSyncPullRequestTrigger(workflow.on['pull_request'])) {
       relevantTriggers.push(workflow.on['pull_request']);
     }
-    if (workflow.on['pull_request_target']) {
+    if (isCodeSyncPullRequestTrigger(workflow.on['pull_request_target'])) {
       relevantTriggers.push(workflow.on['pull_request_target']);
     }
 
@@ -444,7 +489,11 @@ export const cb004MissingPathFilters: Rule = {
       return [];
     }
 
-    if (isReleaseOrDeployWorkflow(workflow) || isDocsOrMetadataWorkflow(workflow)) {
+    if (
+      isReleaseOrDeployWorkflow(workflow) ||
+      isDocsOrMetadataWorkflow(workflow) ||
+      isApiMetadataOnlyWorkflow(workflow)
+    ) {
       return [];
     }
 

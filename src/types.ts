@@ -1,5 +1,5 @@
 /**
- * Core TypeScript contracts for ci-burn (v1.0.0).
+ * Core TypeScript contracts for ci-burn (v1.0.1).
  *
  * Covers:
  * - Parsed GitHub Actions workflow AST with 1-based source locations
