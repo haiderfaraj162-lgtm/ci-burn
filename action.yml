@@ -80,7 +80,6 @@ runs:
         RUNNER_TEMP_DIR: ${{ runner.temp }}
       run: |
         node --input-type=module <<'EOF'
-        import { spawnSync } from 'node:child_process';
         import fs from 'node:fs';
         import os from 'node:os';
         import path from 'node:path';
@@ -101,72 +100,36 @@ runs:
           appendOutput('exit-code', code);
         }
 
-        function resolveNpmInvocation(args) {
-          const nodeDir = path.dirname(process.execPath);
-          const npmCandidates = [
-            path.join(nodeDir, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
-            path.join(nodeDir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
-          ];
-          for (const candidate of npmCandidates) {
-            if (fs.existsSync(candidate)) {
-              return spawnSync(process.execPath, [candidate, ...args], {
-                encoding: 'utf8',
-                env: process.env,
-                maxBuffer: 25 * 1024 * 1024,
-              });
-            }
-          }
-          const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-          return spawnSync(npmBin, args, {
-            encoding: 'utf8',
-            env: process.env,
-            shell: process.platform === 'win32',
-            maxBuffer: 25 * 1024 * 1024,
-          });
-        }
-
-        async function loadCiBurnModule(tempDir) {
+        async function loadCiBurnModule() {
           const actionPath = (process.env.ACTION_PATH || '').trim();
-          const actionEntry = actionPath ? path.join(actionPath, 'dist', 'index.js') : '';
-          const actionYamlDep = actionPath ? path.join(actionPath, 'node_modules', 'yaml') : '';
-
-          // Only load directly from ACTION_PATH when both compiled dist/ and node_modules/yaml exist
-          // (e.g., dogfooding `uses: ./` inside the ci-burn repo after build). Never load consumer `./dist/`.
-          if (actionEntry && fs.existsSync(actionEntry) && fs.existsSync(actionYamlDep)) {
-            return await import(pathToFileURL(actionEntry).href);
+          if (!actionPath) {
+            throw new Error('ACTION_PATH (github.action_path) is empty; cannot locate ci-burn runtime.');
           }
 
-          const runtimeDir = path.join(tempDir, 'ci-burn-runtime');
-          const installedEntry = path.join(runtimeDir, 'node_modules', 'ci-burn', 'dist', 'index.js');
-          if (!fs.existsSync(installedEntry)) {
-            fs.mkdirSync(runtimeDir, { recursive: true });
-            const pkgPath = path.join(runtimeDir, 'package.json');
-            if (!fs.existsSync(pkgPath)) {
-              fs.writeFileSync(pkgPath, '{"private":true}\n', 'utf8');
-            }
-            const res = resolveNpmInvocation([
-              'install',
-              '--no-audit',
-              '--no-fund',
-              '--loglevel=error',
-              '--prefix',
-              runtimeDir,
-              'ci-burn@1',
-            ]);
-            if (res.error || res.status !== 0 || !fs.existsSync(installedEntry)) {
-              const detail = res.error?.message || res.stderr || res.stdout || `exit status ${res.status}`;
-              throw new Error(`Failed to install ci-burn@1 runtime: ${String(detail).trim()}`);
-            }
+          // Primary: self-contained esbuild bundle committed in action-dist/ (zero npm install, <1s startup).
+          const bundledEntry = path.join(actionPath, 'action-dist', 'index.mjs');
+          if (fs.existsSync(bundledEntry)) {
+            return await import(pathToFileURL(bundledEntry).href);
           }
 
-          return await import(pathToFileURL(installedEntry).href);
+          // Fallback: compiled dist/ inside ACTION_PATH only when node_modules/yaml is present.
+          // Never fall back to consumer repository ./dist/ or external npmjs.org installs.
+          const distEntry = path.join(actionPath, 'dist', 'index.js');
+          const distYamlDep = path.join(actionPath, 'node_modules', 'yaml');
+          if (fs.existsSync(distEntry) && fs.existsSync(distYamlDep)) {
+            return await import(pathToFileURL(distEntry).href);
+          }
+
+          throw new Error(
+            `ci-burn runtime not found in "${actionPath}" (expected action-dist/index.mjs or built dist/index.js with node_modules/yaml).`,
+          );
         }
 
         const tempDir = (process.env.RUNNER_TEMP_DIR || '').trim() || os.tmpdir();
 
         let ciBurn;
         try {
-          ciBurn = await loadCiBurnModule(tempDir);
+          ciBurn = await loadCiBurnModule();
         } catch (err) {
           console.error(`::error::${err instanceof Error ? err.message : String(err)}`);
           emitDefaultFailureOutputs(2);

@@ -40,15 +40,28 @@ jobs:
           npm test
           npm run build
 
-      - name: Self-audit workflows with ci-burn
-        run: node dist/cli.js . --fail-on warning
+      - name: Verify action-dist bundle is up to date
+        run: npm run bundle && git diff --exit-code action-dist/
 
-      - name: Publish to npm with provenance
-        run: npm publish --provenance --access public
+      - name: Self-audit workflows with ci-burn
+        run: node action-dist/cli.mjs . --fail-on info --no-color
+
+      - name: Publish to npm with provenance (if NPM_TOKEN is configured)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
+            npm publish --provenance --access public
+          else
+            echo "Skipping npm publish (NPM_TOKEN not configured)."
+          fi
 
-      - name: Create GitHub Release
-        run: gh release create "${GITHUB_REF_NAME}" --generate-notes --title "${GITHUB_REF_NAME}"
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" action-dist/cli.mjs#ci-burn.mjs --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" action-dist/cli.mjs#ci-burn.mjs --generate-notes --title "${GITHUB_REF_NAME}"
+          fi

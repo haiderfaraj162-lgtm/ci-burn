@@ -9,12 +9,12 @@
 خريطة الطريق المختصرة من النشر حتى التأهل لبرنامجي **OpenAI Codex for OSS** ثم **Claude for OSS**:
 
 1. **قبل النشر (اليوم 1):**
-   - استبدل `haiderfaraj162-lgtm` باسم حسابك في GitHub (وكذلك `haiderfaraj162@gmail.com` في `CODE_OF_CONDUCT.md`) في كامل المستودع.
+   - تأكد من عدم بقاء أي نصوص مؤقتة (`YOUR_USERNAME` أو `[INSERT CONTACT EMAIL]`) في المستودع.
    - اضبط وصف المستودع والـ Topics (`github-actions`, `ci-cd`, `devops`, `cli`, `linter`, `finops`, `sarif`, `typescript`)، وفعّل **Private Vulnerability Reporting** و **Dependency Graph**.
-   - انشر الحزمة على npm (`npm.cmd publish --access public`)، وأنشئ وسم `v1.0.0` + الوسم المتحرك `v1` لتفعيل `uses: owner/ci-burn@v1`، وانشر الـ Action في GitHub Actions Marketplace.
+   - **النشر الفوري عبر GitHub (لا يتطلب حساب npm أو `NPM_TOKEN`!):** أنشئ وسم `v1.0.0` + الوسم المتحرك `v1` لتفعيل `uses: haiderfaraj162-lgtm/ci-burn@v1` و `npx --yes github:haiderfaraj162-lgtm/ci-burn` وملف `ci-burn.mjs` المرفق في GitHub Releases، وانشر الـ Action في GitHub Actions Marketplace. *(النشر على npm اختياري لاحقًا.)*
    - افتح التذاكر الـ 5 الجاهزة بوسم `good first issue` الموجودة في القسم 2 أدناه قبل الإطلاق.
 2. **أسبوع الإطلاق (الأسبوع 1):**
-   - سجّل GIF قصير (15–20 ثانية) يوضح تشغيل `npx ci-burn` + جدول ضريبة التقريب لـ 60 ثانية (`--live`) وأضفه لأعلى `README.md`.
+   - شعار `assets/demo.svg` مدمج بالفعل في `README.md` (يمكنك أيضًا إضافة GIF اختياري لتشغيل `ci-burn --live` لاحقًا).
    - انشر **Show HN** (الثلاثاء–الخميس، صباحًا بتوقيت شرق أمريكا) مع التعليق التقني الصادق وتابع الرد على كل سؤال تقني طوال اليوم.
    - انشر منشورات تقنية مخصصة (غير مكررة) في `r/devops` و `r/github` و `r/programming`، وأرسل للنشرات المجانية (`hello@console.dev`، Changelog News، TLDR DevOps، Node Weekly).
 3. **التأهل والتقديم لـ OpenAI Codex for OSS (الأسابيع 3–8+):**
@@ -29,12 +29,12 @@
 
 Complete every item below **before** sharing the repository publicly so first-time visitors convert into installs, Action users, and contributors.
 
-### 1.1 Replace Repository Placeholders
+### 1.1 Verify Repository Personalization
 
-Search the entire repo for `haiderfaraj162-lgtm` and `haiderfaraj162@gmail.com` and replace them with your real GitHub username and public maintainer email:
+Confirm no unreplaced placeholder strings remain anywhere in the repository:
 
 ```powershell
-Select-String -Path 'package.json','README.md','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md','CODE_OF_CONDUCT.md','action.yml','src/reporters/sarif.ts','docs/LAUNCH_PLAYBOOK.md' -Pattern 'haiderfaraj162-lgtm|INSERT CONTACT EMAIL'
+Select-String -Path 'package.json','README.md','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md','CODE_OF_CONDUCT.md','action.yml','src/reporters/sarif.ts','docs/LAUNCH_PLAYBOOK.md' -Pattern 'YOUR_USERNAME|INSERT CONTACT EMAIL'
 ```
 
 ### 1.2 GitHub Repository Settings
@@ -42,7 +42,7 @@ Select-String -Path 'package.json','README.md','CONTRIBUTING.md','SECURITY.md','
 - **Repository name:** `ci-burn` (Public, MIT license auto-detected from `LICENSE`).
 - **About -> Description:**
   > `actionlint checks syntax. zizmor checks security. ci-burn checks GitHub Actions cost, 60s round-up tax, and CI waste.`
-- **About -> Website:** `https://www.npmjs.com/package/ci-burn`
+- **About -> Website:** `https://github.com/haiderfaraj162-lgtm/ci-burn/releases/latest` *(or `https://www.npmjs.com/package/ci-burn` if you also publish to npm later)*
 - **About -> Topics (exact 8 topics):**
   `github-actions`, `ci-cd`, `devops`, `cli`, `linter`, `finops`, `sarif`, `typescript`
 - **Settings -> General -> Features:**
@@ -54,36 +54,32 @@ Select-String -Path 'package.json','README.md','CONTRIBUTING.md','SECURITY.md','
   - Enable **Private vulnerability reporting** (activates the Security Advisories flow referenced in `SECURITY.md`)
   - Enable **Dependabot alerts**
 - **Settings -> Branches:**
-  - Add branch protection / ruleset on `main` requiring CI checks (`typecheck`, `test`, `build`) to pass before merge.
+  - Add branch protection / ruleset on `main` requiring CI checks (`typecheck`, `test`, `build`, `bundle`, dogfood) to pass before merge.
 - **Labels to create:**
   - `good first issue`, `help wanted`, `rule-proposal`, `pricing-update`, `false-positive`, `triage`
 - **Visual proof in `README.md`:**
-  - Record a crisp 15–20 second terminal GIF (e.g., via `vhs` or `asciinema` + `agg`) showing:
-    1. `npx ci-burn` catching real workflow waste with line numbers and YAML fixes (`<2s`)
-    2. `npx ci-burn --live` rendering the 60-second round-up tax & monthly waste table
-  - Set a clean **Social Preview** image (`1280x640`) in **Settings -> General -> Social preview** showing the tagline + compact terminal output snippet.
+  - `assets/demo.svg` is already embedded right below the tagline in `README.md` (crisp zero-dependency SVG showing static findings + the 61.0% 60s round-up tax bar). Optionally add a **Social Preview** image (`1280x640`) in **Settings -> General -> Social preview**.
 
-### 1.3 Publish `ci-burn@1.0.0` to npm
+### 1.3 GitHub-Native Distribution (No npm Token Required!)
 
-Verify tests, types, build, and tarball contents before publishing (PowerShell-safe `npm.cmd` commands):
+`ci-burn` ships a committed, self-contained **`action-dist/`** bundle (`action-dist/index.mjs` and `action-dist/cli.mjs`), so ALL three distribution channels work straight from GitHub without needing an npm account or `NPM_TOKEN`:
+
+1. **GitHub Action:** `uses: haiderfaraj162-lgtm/ci-burn@v1` (zero `npm install`, `<1s` startup)
+2. **Instant CLI:** `npx --yes github:haiderfaraj162-lgtm/ci-burn`
+3. **Standalone Release Asset:** `ci-burn.mjs` automatically attached to every GitHub Release by `.github/workflows/release.yml`
+
+Verify everything locally before tagging (PowerShell-safe `npm.cmd` commands):
 
 ```powershell
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd run build
+npm.cmd run bundle
+git diff --exit-code action-dist/
 npm.cmd pack --dry-run
 ```
 
-Verify `npm.cmd pack --dry-run` includes **only** `dist/`, `action.yml`, `README.md`, `LICENSE`, and `package.json` (no `tests/`, `.env`, or scratch files).
-
-Then authenticate (with npm 2FA enabled) and publish:
-
-```powershell
-npm.cmd login
-npm.cmd publish --access public
-```
-
-> **Trust upgrade (recommended for `v1.0.1+`):** Publish future releases from a GitHub Actions release workflow using `npm publish --provenance --access public` with `id-token: write`. The verified **npm Provenance** badge builds strong trust with security-conscious DevOps teams.
+> **Optional — Publish to npm later:** `.github/workflows/release.yml` automatically skips `npm publish` when `NPM_TOKEN` is unset. Whenever you want to add `npx ci-burn` on npmjs.org, simply add an `NPM_TOKEN` repository secret (with 2FA/provenance) or run `npm.cmd login && npm.cmd publish --access public`.
 
 ### 1.4 Tag `v1.0.0`, Move Floating `v1` Tag, and List on GitHub Actions Marketplace
 
@@ -98,8 +94,8 @@ git tag -fa v1 -m "Update floating v1 tag to v1.0.0"
 git push origin v1 --force
 ```
 
-Next, create a **GitHub Release** for `v1.0.0`:
-1. Paste the `## [1.0.0]` section from `CHANGELOG.md`.
+Next, once `.github/workflows/release.yml` creates the `v1.0.0` GitHub Release (with `ci-burn.mjs` attached):
+1. Edit the release notes to highlight `## [1.0.0]` from `CHANGELOG.md`.
 2. Check **"Publish this Action to the GitHub Marketplace"** (uses `action.yml` metadata) under categories **Continuous integration** and **Code quality**.
 3. On every subsequent `1.x.y` release, re-run `git tag -fa v1 -m "Update v1 tag to v1.x.y"` and `git push origin v1 --force`.
 
@@ -241,8 +237,8 @@ Stagger announcements across Week 1 so you can actually reply thoughtfully to ev
 > GitHub Actions bills private repos per job, rounded *up* to the next whole minute. A very common pattern I kept seeing was splitting fast checks (lint, typecheck, format, commitlint, lockfile check) into 5 separate 12–18 second jobs. Total actual compute: ~75 seconds. Total billed time: **5 full minutes** — roughly 75% pure round-up tax, multiplied across every push and PR. Combine that with missing `concurrency: cancel-in-progress`, duplicate `push` + `pull_request` triggers, missing `paths-ignore`, and uncached setup steps, and teams quietly burn hundreds of hours/dollars a month (and even on free public OSS repos, developers still wait in queues and burn wall-clock time).
 >
 > **How it works (two modes):**
-> 1. **Static mode (`npx ci-burn`):** 100% offline and zero-auth. Uses `yaml`'s AST/LineCounter (the only runtime dependency) to run 15 deterministic rules (`CB001`–`CB015`) with exact line/column numbers, copy-paste YAML fix snippets, inline `# ci-burn-ignore` directives, and Terminal/JSON/SARIF/Markdown output.
-> 2. **Live mode (`npx ci-burn --live`):** Connects *only* to the official GitHub REST API using your local `GITHUB_TOKEN` or `gh auth token` (`actions:read` read-only). It pulls recent workflow runs/jobs and calculates actual seconds vs. billed minutes, exact 60s round-up tax %, superseded-run waste, rerun burn, and estimated monthly USD using 2026 GitHub runner rates. Nothing is ever sent to any third-party server.
+> 1. **Static mode (`npx --yes github:haiderfaraj162-lgtm/ci-burn`):** 100% offline and zero-auth. Uses `yaml`'s AST/LineCounter (the only runtime dependency) to run 15 deterministic rules (`CB001`–`CB015`) with exact line/column numbers, copy-paste YAML fix snippets, inline `# ci-burn-ignore` directives, and Terminal/JSON/SARIF/Markdown output.
+> 2. **Live mode (`npx --yes github:haiderfaraj162-lgtm/ci-burn --live`):** Connects *only* to the official GitHub REST API using your local `GITHUB_TOKEN` or `gh auth token` (`actions:read` read-only). It pulls recent workflow runs/jobs and calculates actual seconds vs. billed minutes, exact 60s round-up tax %, superseded-run waste, rerun burn, and estimated monthly USD using 2026 GitHub runner rates. Nothing is ever sent to any third-party server.
 >
 > **Tradeoffs / limitations in v1.0:**
 > - Static rules can't know every repo's intent (e.g., an intentional uncached matrix or required macOS job), so I built inline `# ci-burn-ignore` comments and `.ciburnrc.json` overrides from day one.
@@ -269,8 +265,8 @@ Never cross-post identical promotional blurbs. Check each subreddit's current se
   > One sneaky GitHub Actions cost leak we kept running into wasn't slow builds — it was **fast micro-jobs**. Because GitHub bills each job rounded up to the next full minute, splitting lint/typecheck/format/schema checks into 5 separate 15-second jobs turns ~75s of compute into 5 billed minutes (75% round-up tax), before even counting duplicate `push` + `pull_request` runs or missing `concurrency: cancel-in-progress`.
   >
   > Since `actionlint` already owns syntax and `zizmor` owns security, I wrote a lightweight MIT TypeScript CLI + GitHub Action called **`ci-burn`** (1 runtime dep: `yaml`) to audit the cost/efficiency side:
-  > - **Static mode (`npx ci-burn`):** Offline YAML AST check for 15 rules (`CB001`–`CB015`: concurrency, timeouts, duplicate triggers, missing `paths-ignore`, uncached Node/Python/uv/Go/Rust/Docker, macOS/Windows on OS-agnostic jobs, micro-job splits, `fetch-depth: 0`, artifact `retention-days`, etc.) with YAML fix snippets and SARIF output.
-  > - **Live mode (`npx ci-burn --live`):** Uses read-only `actions:read` (`gh auth token` / `GITHUB_TOKEN`) against GitHub's API to compute actual compute seconds vs. billed minutes, exact round-up tax %, superseded runs, and estimated monthly spend using 2026 runner rates.
+  > - **Static mode (`npx --yes github:haiderfaraj162-lgtm/ci-burn`):** Offline YAML AST check for 15 rules (`CB001`–`CB015`: concurrency, timeouts, duplicate triggers, missing `paths-ignore`, uncached Node/Python/uv/Go/Rust/Docker, macOS/Windows on OS-agnostic jobs, micro-job splits, `fetch-depth: 0`, artifact `retention-days`, etc.) with YAML fix snippets and SARIF output.
+  > - **Live mode (`npx --yes github:haiderfaraj162-lgtm/ci-burn --live`):** Uses read-only `actions:read` (`gh auth token` / `GITHUB_TOKEN`) against GitHub's API to compute actual compute seconds vs. billed minutes, exact round-up tax %, superseded runs, and estimated monthly spend using 2026 runner rates.
   >
   > Repo: https://github.com/haiderfaraj162-lgtm/ci-burn
   >
@@ -284,7 +280,7 @@ Never cross-post identical promotional blurbs. Check each subreddit's current se
   >
   > I just published **`ci-burn` v1.0.0** (MIT) to catch 15 common cost & CI speed issues statically (no auth needed) and optionally profile real 60-second billing round-up waste via `--live` (read-only `actions:read`, stays 100% local between your machine and GitHub's API).
   >
-  > You can try it locally with `npx ci-burn` or drop it into PRs via `uses: haiderfaraj162-lgtm/ci-burn@v1` (supports SARIF for GitHub Code Scanning and Markdown PR summaries).
+  > You can try it locally with `npx --yes github:haiderfaraj162-lgtm/ci-burn` or drop it into PRs via `uses: haiderfaraj162-lgtm/ci-burn@v1` (supports SARIF for GitHub Code Scanning and Markdown PR summaries).
   >
   > Repo: https://github.com/haiderfaraj162-lgtm/ci-burn — happy to fix any false positives you hit on your workflows!
 

@@ -8,7 +8,7 @@
     "node": ">=20.0.0"
   },
   "bin": {
-    "ci-burn": "./dist/cli.js"
+    "ci-burn": "./action-dist/cli.mjs"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -20,6 +20,7 @@
   },
   "files": [
     "dist",
+    "action-dist",
     "action.yml",
     "README.md",
     "LICENSE"
@@ -46,6 +47,7 @@
   "homepage": "https://github.com/haiderfaraj162-lgtm/ci-burn#readme",
   "scripts": {
     "build": "tsc",
+    "bundle": "node scripts/bundle.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "dev": "tsc --watch"
@@ -55,6 +57,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.8.0",
     "vitest": "^5.1.2"
   }

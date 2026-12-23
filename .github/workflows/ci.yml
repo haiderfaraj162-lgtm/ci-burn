@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Typecheck, Test, Build & Self-Audit
+    name: Typecheck, Test, Build, Bundle & Dogfood
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -52,5 +52,29 @@ jobs:
       - name: Build package
         run: npm run build
 
-      - name: Dogfood ci-burn on own workflows
-        run: node dist/cli.js . --fail-on warning
+      - name: Verify action-dist bundle is up to date
+        run: npm run bundle && git diff --exit-code action-dist/
+
+      - name: Dogfood ci-burn CLI on own workflows
+        run: node action-dist/cli.mjs . --fail-on info --no-color
+
+      - name: Test composite Action end-to-end
+        uses: ./
+        with:
+          path: .
+          fail-on: info
+          comment-pr: 'false'
+          sarif-file: ci-burn.sarif
+
+      - name: Verify generated SARIF 2.1.0 output
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const sarif = JSON.parse(fs.readFileSync('ci-burn.sarif', 'utf8'));
+            if (sarif.version !== '2.1.0' || !Array.isArray(sarif.runs) || sarif.runs[0].results.length !== 0) {
+              console.error('Unexpected SARIF output:', JSON.stringify(sarif, null, 2));
+              process.exit(1);
+            }
+            fs.unlinkSync('ci-burn.sarif');
+            console.log('SARIF 2.1.0 verified clean (15 rules, 0 findings).');
+          "

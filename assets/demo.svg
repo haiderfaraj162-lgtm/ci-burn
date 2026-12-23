@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" width="920" height="560" role="img" aria-label="ci-burn terminal demo showing static GitHub Actions waste diagnostics and live 60-second round-up tax bar">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="barTax" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#ef4444"/>
+    </linearGradient>
+    <linearGradient id="barActual" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="920" height="560" rx="14" ry="14"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Outer frame -->
+    <rect x="0" y="0" width="920" height="560" fill="url(#bgGrad)"/>
+    <rect x="0.75" y="0.75" width="918.5" height="558.5" rx="13.5" ry="13.5" fill="none" stroke="#30363d" stroke-width="1.5"/>
+
+    <!-- Window title bar -->
+    <rect x="0" y="0" width="920" height="42" fill="#161b22"/>
+    <line x1="0" y1="42" x2="920" y2="42" stroke="#30363d" stroke-width="1"/>
+    <circle cx="24" cy="21" r="6" fill="#ff5f56"/>
+    <circle cx="44" cy="21" r="6" fill="#ffbd2e"/>
+    <circle cx="64" cy="21" r="6" fill="#27c93f"/>
+    <text x="460" y="26" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="600">ci-burn v1.0.0 &#x2014; GitHub Actions Cost &amp; 60s Round-Up Profiler</text>
+
+    <!-- Static Audit Section -->
+    <text x="28" y="72" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">$</text>
+    <text x="44" y="72" fill="#e6edf3" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5">npx --yes github:haiderfaraj162-lgtm/ci-burn tests/fixtures/bloated-ci.yml</text>
+
+    <!-- Score badge row -->
+    <rect x="28" y="88" width="166" height="24" rx="5" fill="#3d1418" stroke="#f85149" stroke-width="1"/>
+    <text x="111" y="104" text-anchor="middle" fill="#ff7b72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700">Health: 0/100 High Burn</text>
+    <text x="210" y="104" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">1 file scanned  |  21 findings (3 errors, 15 warnings, 3 info)</text>
+
+    <!-- Finding 1: CB003 -->
+    <rect x="28" y="124" width="864" height="58" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <rect x="42" y="135" width="54" height="18" rx="4" fill="#f85149" fill-opacity="0.18"/>
+    <text x="69" y="148" text-anchor="middle" fill="#ff7b72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">ERROR</text>
+    <text x="106" y="148" fill="#ffa657" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="700">[CB003]</text>
+    <text x="169" y="148" fill="#79c0ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">bloated-ci.yml:4:3</text>
+    <text x="42" y="169" fill="#e6edf3" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">Duplicate unfiltered push + pull_request triggers run CI twice on every PR commit.</text>
+    <text x="876" y="148" text-anchor="end" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">~50% fewer PR mins</text>
+
+    <!-- Finding 2: CB014 -->
+    <rect x="28" y="192" width="864" height="58" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <rect x="42" y="203" width="54" height="18" rx="4" fill="#f85149" fill-opacity="0.18"/>
+    <text x="69" y="216" text-anchor="middle" fill="#ff7b72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">ERROR</text>
+    <text x="106" y="216" fill="#ffa657" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="700">[CB014]</text>
+    <text x="169" y="216" fill="#79c0ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">bloated-ci.yml:7:7</text>
+    <text x="42" y="237" fill="#e6edf3" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">Cron "*/15 * * * *" fires ~2,880 runs/mo (at least $904.32/mo across 13 jobs/run).</text>
+    <text x="876" y="216" text-anchor="end" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">daily cuts ~99%</text>
+
+    <!-- Finding 3: CB008 -->
+    <rect x="28" y="260" width="864" height="58" rx="7" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <rect x="42" y="271" width="54" height="18" rx="4" fill="#f85149" fill-opacity="0.18"/>
+    <text x="69" y="284" text-anchor="middle" fill="#ff7b72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">ERROR</text>
+    <text x="106" y="284" fill="#ffa657" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="700">[CB008]</text>
+    <text x="169" y="284" fill="#79c0ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">bloated-ci.yml:12:5</text>
+    <text x="42" y="305" fill="#e6edf3" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">Job "lint" runs on macos-latest ($0.062/min = 10.3x ubuntu-latest $0.006/min).</text>
+    <text x="876" y="284" text-anchor="end" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">~90% lower rate</text>
+
+    <!-- Divider -->
+    <line x1="28" y1="336" x2="892" y2="336" stroke="#30363d" stroke-width="1" stroke-dasharray="4 4"/>
+
+    <!-- Live Round-Up Profiler Section -->
+    <text x="28" y="366" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">$</text>
+    <text x="44" y="366" fill="#e6edf3" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5">npx --yes github:haiderfaraj162-lgtm/ci-burn --live --repo acme/web-app --days 30</text>
+
+    <!-- Live summary panel -->
+    <rect x="28" y="382" width="864" height="150" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+
+    <text x="46" y="408" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">Sampled: <tspan fill="#e6edf3" font-weight="700">50 runs / 200 jobs</tspan> (29.5d)   |   Actual: <tspan fill="#7ee787" font-weight="700">97.5m</tspan>   |   Billed: <tspan fill="#ffa657" font-weight="700">250m ($4.30)</tspan></text>
+
+    <!-- Stacked Proportion Bar -->
+    <text x="46" y="436" fill="#ff9f43" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700">60s Round-Up Tax</text>
+    <text x="874" y="436" text-anchor="end" fill="#ff7b72" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="700">153m wasted  &#x2022;  61.0% of billed time ($3.06)</text>
+
+    <!-- Bar background -->
+    <rect x="46" y="446" width="828" height="24" rx="6" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+    <!-- 61.0% Tax slice (505px) -->
+    <rect x="46" y="446" width="505" height="24" rx="6" fill="url(#barTax)"/>
+    <rect x="541" y="446" width="10" height="24" fill="#ef4444"/>
+    <!-- 39.0% Actual slice (323px) -->
+    <rect x="551" y="446" width="323" height="24" rx="6" fill="url(#barActual)"/>
+    <rect x="551" y="446" width="10" height="24" fill="#10b981"/>
+    <!-- Bar inner labels -->
+    <text x="298" y="462" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700">ROUND-UP TAX 61.0% (153m)</text>
+    <text x="712" y="462" text-anchor="middle" fill="#052e16" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700">ACTUAL WORK 39.0% (97.5m)</text>
+
+    <!-- Bottom metrics row -->
+    <text x="46" y="495" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5">Superseded/Cancelled: <tspan fill="#e6edf3">25.0m</tspan>   |   Rerun/Flaky Burn: <tspan fill="#e6edf3">15.0m</tspan>   |   Est. Monthly: <tspan fill="#ffa657" font-weight="700">$4.37/mo</tspan>   |   Savings: <tspan fill="#7ee787" font-weight="700">$3.29/mo</tspan></text>
+    <text x="46" y="518" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5">Top Offender: <tspan fill="#ffa657" font-weight="700">CI &gt; lint [macos-latest]</tspan> &#x2014; 14s avg, <tspan fill="#ff7b72">76.7% round-up tax</tspan>, $2.52/mo waste</text>
+  </g>
+</svg>
