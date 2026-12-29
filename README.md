@@ -227,6 +227,9 @@ npx --yes github:haiderfaraj162-lgtm/ci-burn --format sarif --output ci-burn.sar
 # Emit Markdown for PR comments / $GITHUB_STEP_SUMMARY
 npx --yes github:haiderfaraj162-lgtm/ci-burn --format markdown
 
+# Export findings as CSV for spreadsheets / BI dashboards
+npx --yes github:haiderfaraj162-lgtm/ci-burn --format csv --output ci-burn.csv
+
 # List all built-in rules (CB001-CB015)
 npx --yes github:haiderfaraj162-lgtm/ci-burn --rules
 ```
@@ -406,7 +409,7 @@ jobs:
 | Flag | Default | Description |
 | --- | --- | --- |
 | `[path]` | `.` | Target repo directory, `.github/workflows`, or workflow YAML file |
-| `--format <fmt>` | `terminal` | Output format: `terminal`, `json`, `sarif`, or `markdown` |
+| `--format <fmt>` | `terminal` | Output format: `terminal`, `json`, `sarif`, `markdown`, or `csv` (spreadsheet/BI export) |
 | `--output <file>` | stdout | Write formatted report to a file |
 | `--live` | `false` | Run live GitHub Actions 60s round-up & billing profiler |
 | `--repo <owner/repo>` | auto-detect | GitHub repository for `--live` (defaults to `GITHUB_REPOSITORY` or `git remote`) |

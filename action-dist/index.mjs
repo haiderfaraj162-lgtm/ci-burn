@@ -11545,6 +11545,87 @@ function formatMarkdownReport(input, options = {}) {
   return lines.join("\n");
 }
 
+// src/reporters/csv.ts
+var STATIC_COLUMNS = [
+  "file",
+  "line",
+  "column",
+  "ruleId",
+  "severity",
+  "category",
+  "jobId",
+  "message",
+  "estimatedSavings"
+];
+var LIVE_COLUMNS = [
+  "workflow",
+  "runs",
+  "actualSeconds",
+  "billedMinutes",
+  "roundUpTaxMinutes",
+  "roundUpTaxPercent",
+  "supersededMinutes",
+  "estimatedMonthlyCostUsd",
+  "estimatedMonthlyWasteUsd"
+];
+function escapeCsvCell(value) {
+  if (value === void 0 || value === null) return "";
+  let text = String(value);
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+function toCsv(columns, rows) {
+  return [columns.join(","), ...rows.map((row) => row.map(escapeCsvCell).join(","))].join("\r\n");
+}
+function formatStaticCsvReport(report) {
+  return toCsv(
+    STATIC_COLUMNS,
+    report.diagnostics.map((d) => [
+      d.file,
+      d.line,
+      d.column,
+      d.ruleId,
+      d.severity,
+      d.category,
+      d.jobId ?? "",
+      d.message,
+      d.estimatedSavings ?? ""
+    ])
+  );
+}
+function formatLiveCsvReport(report) {
+  return toCsv(
+    LIVE_COLUMNS,
+    report.workflows.map((w) => [
+      w.workflowName,
+      w.runCount,
+      w.totalActualSeconds,
+      w.totalBilledMinutes,
+      w.roundUpTaxMinutes,
+      w.roundUpTaxPercent,
+      w.supersededBurnMinutes,
+      w.estimatedMonthlyCostUsd,
+      w.estimatedMonthlyWasteUsd
+    ])
+  );
+}
+function isStaticReport2(input) {
+  return typeof input === "object" && input !== null && "diagnostics" in input && "healthScore" in input && "summary" in input;
+}
+function isLiveReport2(input) {
+  return typeof input === "object" && input !== null && "repo" in input && "roundUpTaxMinutes" in input && "totalBilledMinutes" in input;
+}
+function formatCsvReport(input) {
+  if (isStaticReport2(input)) return formatStaticCsvReport(input);
+  if (isLiveReport2(input)) return formatLiveCsvReport(input);
+  const parts = [];
+  if (input.static) parts.push(formatStaticCsvReport(input.static));
+  if (input.live) parts.push(formatLiveCsvReport(input.live));
+  return parts.join("\r\n\r\n");
+}
+
 // src/cli.ts
 import { realpathSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -11556,7 +11637,7 @@ var CliUsageError = class extends Error {
     this.name = "CliUsageError";
   }
 };
-var VALID_FORMATS = /* @__PURE__ */ new Set(["terminal", "json", "sarif", "markdown"]);
+var VALID_FORMATS = /* @__PURE__ */ new Set(["terminal", "json", "sarif", "markdown", "csv"]);
 var VALID_FAIL_ON2 = /* @__PURE__ */ new Set(["error", "warning", "info", "none"]);
 var VALID_RULE_IDS2 = new Set(ALL_RULE_IDS);
 function parsePositiveInt(flagName, raw) {
@@ -11680,7 +11761,7 @@ function parseCliArgs(argv) {
         const lower = value.toLowerCase();
         if (!VALID_FORMATS.has(lower)) {
           throw new CliUsageError(
-            `Invalid format "${value}". Supported formats: terminal, json, sarif, markdown`
+            `Invalid format "${value}". Supported formats: terminal, json, sarif, markdown, csv`
           );
         }
         result.format = lower;
@@ -11775,7 +11856,7 @@ function formatHelpText(version = CI_BURN_VERSION) {
     '  path                     Workflow file, workflows directory, or repo root (default: ".")',
     "",
     "Options:",
-    "  -f, --format <fmt>       Output format: terminal | json | sarif | markdown (default: terminal)",
+    "  -f, --format <fmt>       Output format: terminal | json | sarif | markdown | csv (default: terminal)",
     "  -o, --output <file>      Write formatted report to a file instead of stdout",
     "  -c, --config <path>      Path to .ciburnrc.json or ci-burn.config.json",
     "      --fail-on <level>    Exit 1 when diagnostics meet level: error | warning | info | none (default: error)",
@@ -11952,6 +12033,17 @@ async function runCli(argv, io = {}) {
           rendered = "{}";
         }
         break;
+      case "csv":
+        if (staticReport && liveReport) {
+          rendered = formatCsvReport({ static: staticReport, live: liveReport });
+        } else if (staticReport) {
+          rendered = formatCsvReport(staticReport);
+        } else if (liveReport) {
+          rendered = formatCsvReport(liveReport);
+        } else {
+          rendered = "";
+        }
+        break;
       case "sarif":
         rendered = formatSarifReport(staticReport, {
           rules,
@@ -12027,15 +12119,19 @@ export {
   computeHealthScore,
   detectGitHubRepo,
   discoverWorkflowFiles,
+  escapeCsvCell,
   filterDiagnostics,
+  formatCsvReport,
   formatHelpText,
   formatJsonReport,
+  formatLiveCsvReport,
   formatLiveJsonReport,
   formatLiveMarkdownReport,
   formatLiveTerminalReport,
   formatMarkdownReport,
   formatRulesListTerminal,
   formatSarifReport,
+  formatStaticCsvReport,
   formatStaticJsonReport,
   formatStaticMarkdownReport,
   formatStaticTerminalReport,
