@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **CSV reporter (`--format csv`):** RFC 4180 spreadsheet/BI export for static diagnostics and live workflow summaries, with formula-injection neutralization. Exported as `formatCsvReport` / `formatStaticCsvReport` / `formatLiveCsvReport`.
+
 ## [1.0.1] - 2026-12-23
 
 Real-world accuracy release based on auditing **274 production workflows across 20 popular OSS repositories** (0 parse errors, **173 false positives eliminated**: `924` -> `751` findings), plus GitHub Actions Marketplace polish and empirical benchmark report.

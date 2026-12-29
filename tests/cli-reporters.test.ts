@@ -8,7 +8,11 @@ import {
   SARIF_SCHEMA_URI,
   SARIF_VERSION,
   buildSarifLog,
+  escapeCsvCell,
+  formatCsvReport,
   formatJsonReport,
+  formatLiveCsvReport,
+  formatStaticCsvReport,
   formatLiveMarkdownReport,
   formatLiveTerminalReport,
   formatMarkdownReport,
@@ -769,5 +773,48 @@ describe('CLI Argument Parser & runCli', () => {
     expect(cleanErr).toBe('');
     expect(cleanCode).toBe(0);
     expect(cleanOut).toContain('100/100');
+  });
+});
+
+describe('CSV reporter', () => {
+  it('escapes commas, quotes and newlines per RFC 4180', () => {
+    expect(escapeCsvCell('plain')).toBe('plain');
+    expect(escapeCsvCell('a,b')).toBe('"a,b"');
+    expect(escapeCsvCell('say "hi"')).toBe('"' + 'say ""hi""' + '"');
+    expect(escapeCsvCell('line1\nline2')).toBe('"line1\nline2"');
+    expect(escapeCsvCell(undefined)).toBe('');
+    expect(escapeCsvCell(42)).toBe('42');
+  });
+
+  it('neutralizes spreadsheet formula injection', () => {
+    for (const bad of ['=2+5', '+2+5', '-2+5', '@SUM(A1)', '\t=2+5']) {
+      expect(escapeCsvCell(bad).startsWith("'")).toBe(true);
+    }
+    expect(escapeCsvCell(-5)).toBe('-5');
+  });
+
+  it('static CSV has the documented columns and one row per diagnostic', () => {
+    const csv = formatStaticCsvReport(createMockStaticReport());
+    const lines = csv.split('\r\n');
+    expect(lines[0]).toBe('file,line,column,ruleId,severity,category,jobId,message,estimatedSavings');
+    expect(lines).toHaveLength(1 + createMockStaticReport().diagnostics.length);
+    expect(csv).toContain('CB001');
+  });
+
+  it('live CSV has the documented columns and one row per workflow', () => {
+    const report = createMockLiveReport();
+    const lines = formatLiveCsvReport(report).split('\r\n');
+    expect(lines[0]).toBe(
+      'workflow,runs,actualSeconds,billedMinutes,roundUpTaxMinutes,roundUpTaxPercent,supersededMinutes,estimatedMonthlyCostUsd,estimatedMonthlyWasteUsd',
+    );
+    expect(lines).toHaveLength(1 + report.workflows.length);
+    expect(lines[1]).toContain('CI Lint & Typecheck');
+  });
+
+  it('combined CSV contains both tables and --format csv parses', () => {
+    const csv = formatCsvReport({ static: createMockStaticReport(), live: createMockLiveReport() });
+    expect(csv).toContain('ruleId');
+    expect(csv).toContain('estimatedMonthlyWasteUsd');
+    expect(parseCliArgs(['--format', 'csv']).format).toBe('csv');
   });
 });

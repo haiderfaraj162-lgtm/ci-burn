@@ -21,6 +21,7 @@ import { loadConfig, mergeConfig, shouldFail } from './config.js';
 import { detectGitHubRepo, runLiveProfile } from './live/index.js';
 import {
   CI_BURN_VERSION,
+  formatCsvReport,
   formatJsonReport,
   formatMarkdownReport,
   formatRulesListTerminal,
@@ -40,7 +41,7 @@ import type {
   StaticReport,
 } from './types.js';
 
-export type CliFormat = 'terminal' | 'json' | 'sarif' | 'markdown';
+export type CliFormat = 'terminal' | 'json' | 'sarif' | 'markdown' | 'csv';
 
 export interface ParsedCliArgs {
   targetPath: string;
@@ -86,7 +87,7 @@ export class CliUsageError extends Error {
   }
 }
 
-const VALID_FORMATS = new Set<CliFormat>(['terminal', 'json', 'sarif', 'markdown']);
+const VALID_FORMATS = new Set<CliFormat>(['terminal', 'json', 'sarif', 'markdown', 'csv']);
 const VALID_FAIL_ON = new Set<FailOnLevel>(['error', 'warning', 'info', 'none']);
 const VALID_RULE_IDS = new Set<string>(ALL_RULE_IDS);
 
@@ -236,7 +237,7 @@ export function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
         const lower = value.toLowerCase() as CliFormat;
         if (!VALID_FORMATS.has(lower)) {
           throw new CliUsageError(
-            `Invalid format "${value}". Supported formats: terminal, json, sarif, markdown`,
+            `Invalid format "${value}". Supported formats: terminal, json, sarif, markdown, csv`,
           );
         }
         result.format = lower;
@@ -346,7 +347,7 @@ export function formatHelpText(version = CI_BURN_VERSION): string {
     '  path                     Workflow file, workflows directory, or repo root (default: ".")',
     '',
     'Options:',
-    '  -f, --format <fmt>       Output format: terminal | json | sarif | markdown (default: terminal)',
+    '  -f, --format <fmt>       Output format: terminal | json | sarif | markdown | csv (default: terminal)',
     '  -o, --output <file>      Write formatted report to a file instead of stdout',
     '  -c, --config <path>      Path to .ciburnrc.json or ci-burn.config.json',
     '      --fail-on <level>    Exit 1 when diagnostics meet level: error | warning | info | none (default: error)',
@@ -552,6 +553,18 @@ export async function runCli(argv: readonly string[], io: CliIO = {}): Promise<n
           rendered = formatJsonReport(liveReport, { version: CI_BURN_VERSION });
         } else {
           rendered = '{}';
+        }
+        break;
+
+      case 'csv':
+        if (staticReport && liveReport) {
+          rendered = formatCsvReport({ static: staticReport, live: liveReport });
+        } else if (staticReport) {
+          rendered = formatCsvReport(staticReport);
+        } else if (liveReport) {
+          rendered = formatCsvReport(liveReport);
+        } else {
+          rendered = '';
         }
         break;
 

@@ -1,5 +1,5 @@
 /**
- * Barrel exports for all ci-burn output reporters (Terminal, JSON, SARIF 2.1.0, Markdown).
+ * Barrel exports for all ci-burn output reporters (Terminal, JSON, SARIF 2.1.0, Markdown, CSV).
  */
 
 export {
@@ -56,3 +56,11 @@ export type {
   MarkdownReportOptions,
   CombinedMarkdownInput,
 } from './markdown.js';
+
+export {
+  escapeCsvCell,
+  formatStaticCsvReport,
+  formatLiveCsvReport,
+  formatCsvReport,
+} from './csv.js';
+export type { CombinedCsvInput } from './csv.js';
